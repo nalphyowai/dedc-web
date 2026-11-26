@@ -96,6 +96,177 @@ class DashboardRecoveryTests(PortalFixture):
         ):
             self.assertIn(key, rates)
 
+    async def test_dashboard_returns_period_scoped_question_rates(self):
+        await self.login()
+        with self.sessions() as db:
+            year_a = db.native.execute(metadata.tables['year'].insert().values(
+                yearFrom=date(2045, 1, 1), yearTo=date(2045, 12, 31), status=1,
+            )).inserted_primary_key[0]
+            year_b = db.native.execute(metadata.tables['year'].insert().values(
+                yearFrom=date(2046, 1, 1), yearTo=date(2046, 12, 31), status=1,
+            )).inserted_primary_key[0]
+            draft_year = db.native.execute(metadata.tables['year'].insert().values(
+                yearFrom=date(2047, 1, 1), yearTo=date(2047, 12, 31), status=0,
+            )).inserted_primary_key[0]
+            section_a = db.native.execute(
+                metadata.tables['questiontitle'].insert().values(
+                    qTDetail='Connectivity', description='Network questions',
+                )
+            ).inserted_primary_key[0]
+            section_b = db.native.execute(
+                metadata.tables['questiontitle'].insert().values(
+                    qTDetail='Capacity', description='Capacity questions',
+                )
+            ).inserted_primary_key[0]
+            universities = [
+                db.native.execute(metadata.tables['university'].insert().values(
+                    uniType='CU', uniName=name,
+                )).inserted_primary_key[0]
+                for name in ('Rate University A', 'Rate University B')
+            ]
+            ministries = [
+                db.native.execute(metadata.tables['ministry'].insert().values(
+                    ministryName=name,
+                )).inserted_primary_key[0]
+                for name in ('Rate Ministry A', 'Rate Ministry B')
+            ]
+            university_questions = {
+                'a1': db.native.execute(metadata.tables['uniquestion'].insert().values(
+                    yID=year_a, qTID=section_a, uQDetail='Question A1',
+                )).inserted_primary_key[0],
+                'a2': db.native.execute(metadata.tables['uniquestion'].insert().values(
+                    yID=year_a, qTID=section_a, uQDetail='Question A2',
+                )).inserted_primary_key[0],
+                'b1': db.native.execute(metadata.tables['uniquestion'].insert().values(
+                    yID=year_b, qTID=section_b, uQDetail='Question B1',
+                )).inserted_primary_key[0],
+                'draft': db.native.execute(metadata.tables['uniquestion'].insert().values(
+                    yID=draft_year, qTID=section_b, uQDetail='Draft question',
+                )).inserted_primary_key[0],
+            }
+            ministry_questions = {
+                'a1': db.native.execute(metadata.tables['ministryquestion'].insert().values(
+                    yID=year_a, qTID=section_a, mQDetail='Ministry A1',
+                )).inserted_primary_key[0],
+                'b1': db.native.execute(metadata.tables['ministryquestion'].insert().values(
+                    yID=year_b, qTID=section_b, mQDetail='Ministry B1',
+                )).inserted_primary_key[0],
+                'draft': db.native.execute(metadata.tables['ministryquestion'].insert().values(
+                    yID=draft_year, qTID=section_b, mQDetail='Draft ministry',
+                )).inserted_primary_key[0],
+            }
+            submitted_at = datetime(2045, 11, 13, 12, 0)
+            for university_id, question_id in (
+                (universities[0], university_questions['a1']),
+                (universities[0], university_questions['a1']),
+                (universities[0], university_questions['a2']),
+                (universities[1], university_questions['a2']),
+            ):
+                db.native.execute(metadata.tables['unisurvey'].insert().values(
+                    uniId=university_id, uQId=question_id, hasItem=False,
+                    submittedAt=submitted_at,
+                ))
+            for ministry_id, question_id in (
+                (ministries[0], ministry_questions['a1']),
+                (ministries[0], ministry_questions['a1']),
+            ):
+                db.native.execute(metadata.tables['ministrysurvey'].insert().values(
+                    ministryId=ministry_id, mQId=question_id, hasItem=False,
+                    submittedAt=submitted_at,
+                ))
+            db.native.execute(metadata.tables['unisurvey'].insert().values(
+                uniId=universities[0], uQId=university_questions['b1'],
+                hasItem=False, submittedAt=datetime(2046, 11, 13, 12, 0),
+            ))
+            for ministry_id in ministries:
+                db.native.execute(metadata.tables['ministrysurvey'].insert().values(
+                    ministryId=ministry_id, mQId=ministry_questions['b1'],
+                    hasItem=False, submittedAt=datetime(2046, 11, 13, 12, 0),
+                ))
+            db.commit()
+
+        status, _, data = await self.admin_request('/dashboard')
+        self.assertEqual(status, 200, data)
+        self.assertEqual([period['year_id'] for period in data['periods']], [year_b, year_a])
+        self.assertEqual(data['selected_year_id'], year_b)
+        self.assertEqual(data['summary']['universities'], 2)
+        self.assertEqual(data['summary']['ministries'], 2)
+        self.assertEqual(data['summary']['total_questions'], 7)
+        self.assertEqual(data['summary']['university_questions'], 4)
+        self.assertEqual(data['summary']['ministry_questions'], 3)
+        self.assertEqual(data['university']['question_count'], 1)
+        self.assertEqual(data['university']['answered_total'], 1)
+        self.assertEqual(data['university']['expected_total'], 2)
+        self.assertEqual(data['university']['overall_rate'], 50.0)
+        self.assertEqual(data['ministry']['question_count'], 1)
+        self.assertEqual(data['ministry']['answered_total'], 2)
+        self.assertEqual(data['ministry']['expected_total'], 2)
+        self.assertEqual(data['ministry']['overall_rate'], 100.0)
+        self.assertEqual(data['summary']['selected_answered'], 3)
+        self.assertEqual(data['summary']['selected_expected'], 4)
+        self.assertEqual(data['summary']['overall_response_rate'], 75.0)
+
+        status, _, year_a_data = await self.admin_request(
+            f'/dashboard?year_id={year_a}'
+        )
+        self.assertEqual(status, 200, year_a_data)
+        self.assertEqual(year_a_data['selected_year_id'], year_a)
+        self.assertEqual(year_a_data['summary']['total_questions'], 7)
+        self.assertEqual(year_a_data['summary']['selected_answered'], 4)
+        self.assertEqual(year_a_data['summary']['selected_expected'], 6)
+        self.assertEqual(year_a_data['summary']['overall_response_rate'], 66.7)
+        self.assertEqual(year_a_data['university']['question_count'], 2)
+        self.assertEqual(year_a_data['university']['answered_total'], 3)
+        self.assertEqual(year_a_data['university']['expected_total'], 4)
+        self.assertEqual(year_a_data['university']['overall_rate'], 75.0)
+        self.assertEqual(
+            year_a_data['university']['sections'],
+            [{'id': section_a, 'key': str(section_a), 'title': 'Connectivity'}],
+        )
+        self.assertEqual(
+            [(question['id'], question['section_key'], question['answered'], question['rate'])
+             for question in year_a_data['university']['questions']],
+            [
+                (university_questions['a1'], str(section_a), 1, 50.0),
+                (university_questions['a2'], str(section_a), 2, 100.0),
+            ],
+        )
+        self.assertEqual(year_a_data['ministry']['question_count'], 1)
+        self.assertEqual(year_a_data['ministry']['answered_total'], 1)
+        self.assertEqual(year_a_data['ministry']['expected_total'], 2)
+        self.assertEqual(year_a_data['ministry']['overall_rate'], 50.0)
+        self.assertEqual(
+            year_a_data['ministry']['questions'][0]['rate'], 50.0
+        )
+
+    async def test_dashboard_zero_denominator_is_safe(self):
+        await self.login()
+        with self.sessions() as db:
+            year_id = db.native.execute(metadata.tables['year'].insert().values(
+                yearFrom=date(2045, 1, 1), yearTo=date(2045, 12, 31), status=1,
+            )).inserted_primary_key[0]
+            question_id = db.native.execute(
+                metadata.tables['uniquestion'].insert().values(
+                    yID=year_id, uQDetail='Question without organizations',
+                )
+            ).inserted_primary_key[0]
+            db.commit()
+
+        status, _, data = await self.admin_request('/dashboard')
+        self.assertEqual(status, 200, data)
+        self.assertEqual(data['selected_year_id'], year_id)
+        self.assertEqual(data['university']['question_count'], 1)
+        self.assertEqual(data['university']['answered_total'], 0)
+        self.assertEqual(data['university']['expected_total'], 0)
+        self.assertIsNone(data['university']['overall_rate'])
+        self.assertIsNone(data['university']['questions'][0]['rate'])
+        self.assertIsNone(data['summary']['overall_response_rate'])
+        self.assertEqual(data['summary']['selected_answered'], 0)
+        self.assertEqual(data['summary']['selected_expected'], 0)
+        self.assertEqual(
+            data['university']['questions'][0]['id'], question_id
+        )
+
     async def test_overview_counts_published_questions_and_native_activity(self):
         await self.login()
         with self.sessions() as db:

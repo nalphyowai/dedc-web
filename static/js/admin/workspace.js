@@ -1,7 +1,7 @@
 import { reportingYears } from "./period.js";
 import { api } from "./api.js";
 import { openQuestionImport } from "./question-import.js?v=20261115-import4";
-import { renderYearlyBars } from "./trend.js?v=20261113-overview18";
+import { loadDashboardPage } from "./dashboard.js?v=20261117-dashboard4";
 const arrowIcon = '<svg class="inline-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17 17 5M8 5h9v9"/></svg>';
 const closeIcon = '<svg class="inline-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>';
 import {
@@ -1057,56 +1057,7 @@ function renderSurveyGroupDelete(dialog, group) {
 }
 
 async function overview() {
-  describe("မေးခွန်းများ၊ အဖွဲ့အစည်းများနှင့် စစ်တမ်းများ၏ လက်ရှိအခြေအနေ");
-  document.querySelector(".page-heading h1").textContent = "လုပ်ငန်းအကျဉ်းချုပ်";
-  document.querySelector("#page-description").append(" · " + new Intl.DateTimeFormat("my-MM", { dateStyle: "long" }).format(new Date()));
-  try {
-    const data = await api("/overview");
-    const yearly = data.completed_by_year;
-    const seriesTotal = (items) => items.reduce(
-      (sum, item) => sum + item.values.reduce((count, value) => count + value, 0), 0,
-    );
-    const universityCompleted = seriesTotal(yearly.university.series);
-    const ministryCompleted = seriesTotal(yearly.ministry.series);
-    const completedTotal = universityCompleted + ministryCompleted;
-    const formStatus = data.form_status;
-    const statusTotal = formStatus.published + formStatus.draft;
-    const publishedShare = statusTotal ? (formStatus.published / statusTotal) * 100 : 0;
-    actions(`<a class="button" href="/dashboard/reports">အစီရင်ခံစာ ထုတ်ယူရန်</a><button class="button primary" id="create-action">စစ်တမ်း အသစ်ဖန်တီးရန်</button>`);
-    const directory = data.directory_stats;
-    const metricCards = [
-      ["University မေးခွန်း", directory.university_questions, "ထုတ်ဝေထားသော စစ်တမ်း", "/dashboard/forms?org_type=university", SURVEY_ICONS.questions],
-      ["Ministry မေးခွန်း", directory.ministry_questions, "ထုတ်ဝေထားသော စစ်တမ်း", "/dashboard/forms?org_type=ministry", SURVEY_ICONS.questions],
-      ["University အရေအတွက်", directory.universities, "အဖွဲ့အစည်း", "/dashboard/departments", SURVEY_ICONS.building],
-      ["Ministry အရေအတွက်", directory.ministries, "အဖွဲ့အစည်း", "/dashboard/ministries", SURVEY_ICONS.landmark],
-    ].map(([label, value, kind, href, icon]) => `<a class="sf-kpi overview-metric" href="${href}"><span class="sf-kpi__icon" aria-hidden="true">${icon}</span><span class="sf-kpi__body"><strong>${value.toLocaleString()}</strong><span class="sf-kpi__label">${label}</span><small class="sf-kpi__hint">${kind}</small></span></a>`).join("");
-    const shortcutLinks = [
-      ["စစ်တမ်းများ", "/dashboard/forms"],
-      ["ဝန်ကြီးဌာန အစီရင်ခံစာများ", "/dashboard/reports/ministry"],
-      ["တက္ကသိုလ် အစီရင်ခံစာများ", "/dashboard/reports"],
-      ["အဖွဲ့အစည်းများ", "/dashboard/ministries"],
-    ].map(([title, url]) => `<a class="overview-shortcut" href="${url}">${title}<span aria-hidden="true">${arrowIcon}</span></a>`).join("");
-    setContent(`
-      <section class="overview-metrics" aria-labelledby="overview-metrics-title"><div class="overview-section-head"><h2 id="overview-metrics-title">စစ်တမ်း အချက်အလက်</h2><p>ထုတ်ဝေထားသော မေးခွန်းများ · အဖွဲ့အစည်း စုစုပေါင်း</p></div><div class="stats">${metricCards}</div></section>
-      <nav class="overview-shortcuts" aria-label="အမြန်သွားရန်"><strong>ဆက်လုပ်ဆောင်ရန်</strong>${shortcutLinks}</nav>
-      <div class="overview-main">
-        <section class="panel trend-panel"><div class="panel-head"><div><h2>တင်သွင်းမှု လှုပ်ရှားမှု</h2><p>တင်သွင်းသည့် နှစ်အလိုက် ဖြေဆိုပြီး မေးခွန်းများ</p></div><a class="table-link" href="/dashboard/reports">အစီရင်ခံစာများ ${arrowIcon}</a></div><div class="panel-body"><div class="chart-summary"><strong>${completedTotal.toLocaleString()}</strong><span>ဖြေဆိုပြီး မေးခွန်း စုစုပေါင်း</span></div><div class="answer-chart-grid"><article class="answer-chart-card"><div class="answer-chart-card__head"><h3><i class="answer-dot answer-dot--university" aria-hidden="true"></i>University</h3><strong>${universityCompleted.toLocaleString()}</strong></div><div id="overview-trend-university" class="overview-trend"></div></article><article class="answer-chart-card"><div class="answer-chart-card__head"><h3><i class="answer-dot answer-dot--ministry" aria-hidden="true"></i>Ministry</h3><strong>${ministryCompleted.toLocaleString()}</strong></div><div id="overview-trend-ministry" class="overview-trend"></div></article></div></div></section>
-        <section class="panel status-panel"><div class="panel-head"><div><h2>စစ်တမ်း အခြေအနေ</h2><p>မူကြမ်းနှင့် ထုတ်ဝေထားသော စစ်တမ်းများ</p></div><a class="table-link" href="/dashboard/forms">စစ်တမ်းများ ${arrowIcon}</a></div><div class="panel-body"><div class="status-chart-layout"><div class="status-pie ${statusTotal ? '' : 'status-pie--empty'}" style="--published-share:${publishedShare}%" role="img" aria-label="ထုတ်ဝေထားသည် ${formStatus.published} ခု၊ မူကြမ်း ${formStatus.draft} ခု"></div><div class="status-details"><div class="status-total"><strong>${statusTotal.toLocaleString()}</strong><span>လက်ရှိ စစ်တမ်းများ</span></div><ul class="status-legend"><li><span><i class="status-dot status-dot--published"></i>ထုတ်ဝေထားသည်</span><strong>${formStatus.published.toLocaleString()}</strong></li><li><span><i class="status-dot status-dot--draft"></i>မူကြမ်း</span><strong>${formStatus.draft.toLocaleString()}</strong></li></ul></div></div></div></section>
-      </div>
-    `);
-    document.querySelector('#create-action').onclick = createForm;
-    for (const audience of ["university", "ministry"]) {
-      renderYearlyBars(
-        document.querySelector(`#overview-trend-${audience}`),
-        yearly.years,
-        yearly[audience].series,
-        audience === "university" ? "University" : "Ministry",
-      );
-    }
-  } catch (error) {
-    setContent(`<div class="notice error" role="alert">${e(error.message)}</div><button class="button" id="retry">ထပ်စမ်းကြည့်ရန်</button>`);
-    document.querySelector('#retry').onclick = overview;
-  }
+  await loadDashboardPage();
 }
 
 function formTable(items, search = "") {
@@ -1560,6 +1511,12 @@ async function formsPage() {
   document.querySelector("#import-action").onclick = openQuestionImport;
   document.querySelector("#export-questions-btn").onclick = exportYearQuestions;
   bindFilters(load);
+  if (p.get("import") === "1") {
+    const clean = new URL(location.href);
+    clean.searchParams.delete("import");
+    history.replaceState({}, "", clean.pathname + clean.search + clean.hash);
+    setTimeout(openQuestionImport, 0);
+  }
 
   // Segmented audience filter (all / university / ministry)
   document.querySelectorAll("[data-org-filter]").forEach((button) => {
@@ -3064,7 +3021,7 @@ async function load() {
 }
 
 const workspacePages = {
-  "/dashboard": ["overview", "အကျဉ်းချုပ်"],
+  "/dashboard": ["overview", "DEDC Survey Dashboard"],
   "/dashboard/forms": ["forms", "စစ်တမ်းများ"],
   "/dashboard/departments": ["departments", "တက္ကသိုလ်များ"],
   "/dashboard/ministries": ["ministries", "ဝန်ကြီးဌာနများ"],
@@ -3091,6 +3048,10 @@ async function renderWorkspacePage() {
   document.querySelector("h1").textContent = target[1];
   document.querySelector(".breadcrumb strong").textContent = target[1];
   document.querySelectorAll(".sidebar nav a").forEach((link) => {
+    if (link.dataset.nav === "import") {
+      link.removeAttribute("aria-current");
+      return;
+    }
     const linkPath = new URL(link.href).pathname;
     const active =
       linkPath === location.pathname ||

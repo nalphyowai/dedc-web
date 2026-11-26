@@ -36,6 +36,7 @@ from app.models.user import User, UserRole
 from app.portal_auth import hash_password, verify_password
 from app.schemas.forms import CreateForm, DraftInput, SubmissionInput, PreviewInput, QuestionInput
 from app.services import (
+    dashboard as dashboard_service,
     forms,
     ministry_reports,
     reports,
@@ -73,6 +74,15 @@ def remember_question(
 @router.get("/overview")
 def overview(db: Session = Depends(get_db)):
     return reports.overview(db)
+
+
+@router.get("/dashboard")
+def dashboard_overview(
+    year_id: int | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Return the summary cards and period-scoped response-rate charts."""
+    return dashboard_service.dashboard_data(db, year_id)
 
 
 @router.get("/forms")

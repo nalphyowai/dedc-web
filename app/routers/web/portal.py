@@ -2,6 +2,8 @@
 
 import hmac
 from contextlib import asynccontextmanager
+from datetime import date
+from importlib.metadata import PackageNotFoundError, version as package_version
 from urllib.parse import parse_qs
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -28,12 +30,22 @@ async def lifespan(app):
 
 router = APIRouter(tags=["portal"], lifespan=lifespan)
 
+try:
+    APP_VERSION = package_version("dedc")
+except PackageNotFoundError:
+    APP_VERSION = ""
+
 
 def render(request: Request, template: str, token: str, status_code=200, **context):
     response = templates.TemplateResponse(
         request=request,
         name=f"portal/{template}.html",
-        context={"csrf_token": csrf_token(token), **context},
+        context={
+            "csrf_token": csrf_token(token),
+            "current_year": date.today().year,
+            "app_version": APP_VERSION,
+            **context,
+        },
         status_code=status_code,
     )
     response.headers["Cache-Control"] = "no-store"
@@ -119,7 +131,12 @@ def portal(request: Request, db: Session = Depends(get_db)):
 @router.get("/dashboard", name="dashboard")
 def dashboard(request: Request, admin: AdminIdentity = Depends(require_admin)):
     return render(
-        request, "dashboard", request.cookies[COOKIE_NAME], username=admin.username, page="overview", page_title="အကျဉ်းချုပ်",
+        request,
+        "dashboard",
+        request.cookies[COOKIE_NAME],
+        username=admin.username,
+        page="overview",
+        page_title="DEDC Survey Dashboard",
     )
 
 

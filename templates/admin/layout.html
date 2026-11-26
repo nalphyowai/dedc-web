@@ -22,17 +22,18 @@
     </script>
     <link
       rel="stylesheet"
-      href="/static/css/admin/dashboard.css?v=20261115-import2"
+      href="/static/css/admin/dashboard.css?v=20261117-dashboard4"
     />
     <script defer src="/static/js/admin-session.js"></script>
     <script
       type="module"
-      src="/static/js/admin/workspace.js?v=20261115-import4"
+      src="/static/js/admin/workspace.js?v=20261117-dashboard4"
     ></script>
   </head>
   <body
     data-admin-workspace
     data-page="{{ page }}"
+    data-username="{{ username }}"
     data-form-id="{{ form_id | default('') }}"
   >
     {% macro symbol(name) %}
@@ -54,6 +55,9 @@
       <path d="M4 4h16v13H9l-5 4zM9 8a3 3 0 0 1 6 0c0 2-3 2-3 4m0 2h.01" />
       {% elif name=='submissions' %}
       <path d="M5 3h10l4 4v14H5zM9 12l2 2 4-4" />
+      {% elif name=='excel' %}
+      <path d="M5 3h9l5 5v13H5z" />
+      <path d="M14 3v5h5M8 12l4 5m0-5-4 5" />
       {% elif name=='reports' %}
       <path d="M4 3v18h17M8 16v-5m5 5V7m5 9v-3" />
       {% elif name=='users' %}
@@ -98,7 +102,11 @@
     </svg>
     {% endmacro %}
     <a class="skip" href="#main-content">အကြောင်းအရာသို့ ကျော်သွားရန်</a>
-    <aside class="sidebar" id="sidebar" aria-label="အလုပ်ခွင် လမ်းညွှန်">
+    <aside
+      class="sidebar"
+      id="sidebar"
+      aria-label="DEDC survey workspace navigation"
+    >
       <a class="brand" href="/dashboard"
         ><img
           class="brand-logo"
@@ -106,65 +114,85 @@
           alt="သိပ္ပံနှင့်နည်းပညာဝန်ကြီးဌာန တံဆိပ်"
           width="40"
           height="40"
-        /><span class="brand-name">DEDC<span>စစ်တမ်း စီမံခန့်ခွဲမှု</span></span></a
+        /><span class="brand-name">DEDC<span>Survey System</span></span></a
       >
-      <div class="workspace-label">စစ်တမ်း အလုပ်ခွင်</div>
-      <nav aria-label="စီမံခန့်ခွဲမှု လမ်းညွှန်">
-        {% for key,label in [('overview','အကျဉ်းချုပ်'),('forms','စစ်တမ်းများ'),('departments','တက္ကသိုလ်များ'),('ministries','ဝန်ကြီးဌာနများ'),('reports','တက္ကသိုလ်
-        အစီရင်ခံစာများ')]
-        %}
+      <div class="workspace-label">Survey workspace</div>
+      <nav aria-label="DEDC survey workspace">
         <a
-          href="/dashboard{{ '' if key=='overview' else '/'+key }}"
-          {% if page == key or (key == 'forms' and page in ['editor','preview']) or (key == 'reports' and page in ['university_answers','question_answer_rates']) %}aria-current="page"
-          {%
-          endif
-          %}
-          title="{{ label }}"
-          >{{ symbol(key) }}<span>{{ label }}</span>{% if key=='forms' %}<span
-            class="nav-shortcut"
-            >↗</span
-          >{% endif %}</a
+          href="/dashboard"
+          title="Dashboard"
+          {% if page == 'overview' %}aria-current="page"{% endif %}
+          >{{ symbol('overview') }}<span>Dashboard</span></a
         >
-        {% endfor %}
+        <a
+          href="/dashboard/departments"
+          class="sidebar-sublink"
+          data-nav="departments"
+          title="Universities"
+          {% if page == 'departments' %}aria-current="page"{% endif %}
+          ><span class="nav-branch" aria-hidden="true"></span
+          ><span>Universities</span></a
+        >
+        <a
+          href="/dashboard/ministries"
+          class="sidebar-sublink"
+          data-nav="ministries"
+          title="Ministries"
+          {% if page == 'ministries' %}aria-current="page"{% endif %}
+          ><span class="nav-branch" aria-hidden="true"></span
+          ><span>Ministries</span></a
+        >
+        <a
+          href="/dashboard/forms?import=1"
+          data-nav="import"
+          title="Excel Import"
+          >{{ symbol('excel') }}<span>Excel Import</span></a
+        >
+        <a
+          href="/dashboard/forms"
+          title="Manage Questions"
+          {% if page in ['forms','editor','preview'] %}aria-current="page"{% endif %}
+          >{{ symbol('questions') }}<span>Manage Questions</span></a
+        >
+        <a
+          href="/dashboard/reports"
+          title="Reports"
+          {% if page in ['reports','university_answers','question_answer_rates'] %}aria-current="page"{% endif %}
+          >{{ symbol('reports') }}<span>Reports</span></a
+        >
         <a
           href="/dashboard/reports/ministry"
-          {% if page in ['ministry_reports','ministry_answers','ministry_question_answer_rates'] %}aria-current="page"
-          {%
-          endif
-          %}
-          title="ဝန်ကြီးဌာန အစီရင်ခံစာများ"
-          >{{ symbol('reports') }}<span>ဝန်ကြီးဌာန အစီရင်ခံစာများ</span></a
+          class="sidebar-sublink"
+          data-nav="ministry-reports"
+          title="Ministry Reports"
+          {% if page in ['ministry_reports','ministry_answers','ministry_question_answer_rates'] %}aria-current="page"{% endif %}
+          ><span class="nav-branch" aria-hidden="true"></span
+          ><span>Ministry Reports</span></a
         >
       </nav>
       <div class="sidebar-bottom">
-        <nav>
+        <nav aria-label="Account">
           <a
             href="/dashboard/settings"
-            {% if page == 'settings' %}
-            aria-current="page"
-            {% endif %}
-            >{{ symbol('settings') }}<span>ဆက်တင်များ</span></a
+            title="Settings"
+            {% if page == 'settings' %}aria-current="page"{% endif %}
+            >{{ symbol('settings') }}<span>Settings</span></a
           >
-        </nav>
-        <div class="profile">
-          <span class="avatar">{{ username[:1] | upper }}</span
-          ><span class="profile-name"
-            ><strong>{{ username }}</strong><small>စီမံခန့်ခွဲသူ</small></span
-          >
-          <form action="/portal/logout" method="post">
+          <form action="/portal/logout" method="post" class="sidebar-logout">
             <input
               type="hidden"
               name="csrf_token"
               value="{{ csrf_token }}"
-            /><button
-              type="submit"
-              class="icon-button"
-              aria-label="ထွက်ရန်"
-              title="ထွက်ရန်"
-            >
-              {{ symbol('logout') }}
+            /><button type="submit" class="sidebar-link" title="Logout">
+              {{ symbol('logout') }}<span>Logout</span>
             </button>
           </form>
+        </nav>
+        <div class="profile">
+          <span class="avatar">{{ username[:1] | upper }}</span
+          ><span class="profile-name"
+            ><strong>{{ username }}</strong><small>Administrator</small></span
+          >
         </div>
       </div>
     </aside>
@@ -271,8 +299,12 @@
           {% endblock %}
         </div>
         <footer class="workspace-footer">
-          <span>DEDC · စစ်တမ်း စီမံခန့်ခွဲမှု</span
-          ><span> Developed By University of Computer Studies Taungoo </span>
+          <span
+            >© {{ current_year }} DEDC · DEDC Survey System
+            {% if app_version %}<span class="footer-version"
+              >v{{ app_version }}</span
+            >{% endif %}</span
+          ><span>Developed By University of Computer Studies Taungoo</span>
           <span>သိပ္ပံနှင့်နည်းပညာဝန်ကြီးဌာန</span>
         </footer>
       </main>
