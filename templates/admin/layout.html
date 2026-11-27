@@ -22,12 +22,12 @@
     </script>
     <link
       rel="stylesheet"
-      href="/static/css/admin/dashboard.css?v=20261117-dashboard4"
+      href="/static/css/admin/dashboard.css?v=20261117-dashboard8"
     />
     <script defer src="/static/js/admin-session.js"></script>
     <script
       type="module"
-      src="/static/js/admin/workspace.js?v=20261117-dashboard4"
+      src="/static/js/admin/workspace.js?v=20261117-dashboard8"
     ></script>
   </head>
   <body
@@ -71,6 +71,9 @@
       />
       {% elif name=='ministries' %}
       <path d="M3 21h18M4 9h16M6 9V6l6-3 6 3v3M7 9v9M12 9v9M17 9v9" />
+      {% elif name=='ministry-reports' %}
+      <path d="M5 3h9l5 5v13H5z" />
+      <path d="M14 3v5h5M8 13h7M8 17h7M8 9h3" />
       {% elif name=='data' %}
       <ellipse cx="12" cy="5" rx="8" ry="3" />
       <path d="M4 5v7c0 4 16 4 16 0V5M4 12v6c0 4 16 4 16 0v-6" />
@@ -105,7 +108,7 @@
     <aside
       class="sidebar"
       id="sidebar"
-      aria-label="DEDC survey workspace navigation"
+      aria-label="အလုပ်ခွင် လမ်းညွှန်"
     >
       <a class="brand" href="/dashboard"
         ><img
@@ -114,84 +117,75 @@
           alt="သိပ္ပံနှင့်နည်းပညာဝန်ကြီးဌာန တံဆိပ်"
           width="40"
           height="40"
-        /><span class="brand-name">DEDC<span>Survey System</span></span></a
+        /><span class="brand-name">DEDC<span>စစ်တမ်း စီမံခန့်ခွဲမှု</span></span></a
       >
-      <div class="workspace-label">Survey workspace</div>
-      <nav aria-label="DEDC survey workspace">
+      <div class="workspace-label">စစ်တမ်း အလုပ်ခွင်</div>
+      <nav aria-label="စီမံခန့်ခွဲမှု လမ်းညွှန်">
         <a
           href="/dashboard"
-          title="Dashboard"
+          title="အကျဉ်းချုပ်"
           {% if page == 'overview' %}aria-current="page"{% endif %}
-          >{{ symbol('overview') }}<span>Dashboard</span></a
+          >{{ symbol('overview') }}<span>အကျဉ်းချုပ်</span></a
         >
         <a
           href="/dashboard/departments"
           class="sidebar-sublink"
           data-nav="departments"
-          title="Universities"
+          title="တက္ကသိုလ်များ"
           {% if page == 'departments' %}aria-current="page"{% endif %}
-          ><span class="nav-branch" aria-hidden="true"></span
-          ><span>Universities</span></a
+          >{{ symbol('departments') }}<span>တက္ကသိုလ်များ</span></a
         >
         <a
           href="/dashboard/ministries"
           class="sidebar-sublink"
           data-nav="ministries"
-          title="Ministries"
+          title="ဝန်ကြီးဌာနများ"
           {% if page == 'ministries' %}aria-current="page"{% endif %}
-          ><span class="nav-branch" aria-hidden="true"></span
-          ><span>Ministries</span></a
-        >
-        <a
-          href="/dashboard/forms?import=1"
-          data-nav="import"
-          title="Excel Import"
-          >{{ symbol('excel') }}<span>Excel Import</span></a
+          >{{ symbol('ministries') }}<span>ဝန်ကြီးဌာနများ</span></a
         >
         <a
           href="/dashboard/forms"
-          title="Manage Questions"
+          title="စစ်တမ်းများ"
           {% if page in ['forms','editor','preview'] %}aria-current="page"{% endif %}
-          >{{ symbol('questions') }}<span>Manage Questions</span></a
+          >{{ symbol('questions') }}<span>စစ်တမ်းများ</span></a
         >
         <a
           href="/dashboard/reports"
-          title="Reports"
+          title="တက္ကသိုလ် အစီရင်ခံစာများ"
           {% if page in ['reports','university_answers','question_answer_rates'] %}aria-current="page"{% endif %}
-          >{{ symbol('reports') }}<span>Reports</span></a
+          >{{ symbol('reports') }}<span>တက္ကသိုလ် အစီရင်ခံစာများ</span></a
         >
         <a
           href="/dashboard/reports/ministry"
           class="sidebar-sublink"
           data-nav="ministry-reports"
-          title="Ministry Reports"
+          title="ဝန်ကြီးဌာန အစီရင်ခံစာများ"
           {% if page in ['ministry_reports','ministry_answers','ministry_question_answer_rates'] %}aria-current="page"{% endif %}
-          ><span class="nav-branch" aria-hidden="true"></span
-          ><span>Ministry Reports</span></a
+          >{{ symbol('ministry-reports') }}<span>ဝန်ကြီးဌာန အစီရင်ခံစာများ</span></a
         >
       </nav>
       <div class="sidebar-bottom">
-        <nav aria-label="Account">
+        <nav aria-label="အကောင့်">
           <a
             href="/dashboard/settings"
-            title="Settings"
+            title="ဆက်တင်များ"
             {% if page == 'settings' %}aria-current="page"{% endif %}
-            >{{ symbol('settings') }}<span>Settings</span></a
+            >{{ symbol('settings') }}<span>ဆက်တင်များ</span></a
           >
           <form action="/portal/logout" method="post" class="sidebar-logout">
             <input
               type="hidden"
               name="csrf_token"
               value="{{ csrf_token }}"
-            /><button type="submit" class="sidebar-link" title="Logout">
-              {{ symbol('logout') }}<span>Logout</span>
+            /><button type="submit" class="sidebar-link" title="ထွက်ရန်">
+              {{ symbol('logout') }}<span>ထွက်ရန်</span>
             </button>
           </form>
         </nav>
         <div class="profile">
           <span class="avatar">{{ username[:1] | upper }}</span
           ><span class="profile-name"
-            ><strong>{{ username }}</strong><small>Administrator</small></span
+            ><strong>{{ username }}</strong><small>စီမံခန့်ခွဲသူ</small></span
           >
         </div>
       </div>
