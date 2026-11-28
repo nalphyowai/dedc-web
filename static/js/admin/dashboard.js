@@ -6,7 +6,7 @@
  * exposes the full question text in an accessible tooltip.
  */
 import { api } from "./api.js";
-import { escape as e, modal, toast } from "./ui.js";
+import { escape as e } from "./ui.js";
 
 const TEMPLATE_URL = "/api/admin/survey/questions/import/template";
 
@@ -29,8 +29,6 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 11h6"/></svg>',
   download:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0 5-5m-5 5-5-5"/><path d="M5 19h14"/></svg>',
-  support:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.8c-.8.8-1.8 1.2-1.8 2.7m0 2h.01"/></svg>',
   arrow:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17 17 5M8 5h9v9"/></svg>',
   calendar:
@@ -325,13 +323,6 @@ function quickLinksMarkup() {
         href: TEMPLATE_URL,
         download: true,
       })}
-      ${quickLinkCard({
-        tone: "rose",
-        icon: ICONS.support,
-        title: "အကူအညီ ရယူရန်",
-        copy: "စီမံခန့်ခွဲသူထံ ပြဿနာ တင်ပြရန် ပြင်ဆင်ပါ",
-        help: "support",
-      })}
     </div>
   </section>`;
 }
@@ -349,9 +340,6 @@ function renderDashboard(data) {
     ${quickLinksMarkup()}
   </div>`;
 
-  document.querySelectorAll("[data-help]").forEach((button) => {
-    button.addEventListener("click", () => openHelp(button.dataset.help));
-  });
   hideTooltip();
 }
 
@@ -367,28 +355,6 @@ export async function loadDashboardPage() {
   } finally {
     content.removeAttribute("aria-busy");
   }
-}
-
-function openHelp(kind) {
-  if (kind !== "support") return;
-  modal(
-    "အကူအညီ ရယူရန်",
-    `<div class="db-help">
-      <p class="db-help__lead">အကူအညီကို သင့် DEDC စနစ် စီမံခန့်ခွဲသူနှင့် University of Computer Studies Taungoo အဖွဲ့မှ ပံ့ပိုးပေးပါသည်။</p>
-      <div class="db-help__note">
-        <strong>အကူအညီ မတောင်းမီ စုဆောင်းထားသင့်သည်များ:</strong>
-        <ul>
-          <li>ဆက်စပ်နေသော စစ်တမ်းကာလနှင့် ဝန်ကြီးဌာန သို့မဟုတ် တက္ကသိုလ် အပိုင်း။</li>
-          <li>တင်သွင်းမှု ပြဿနာများအတွက် Excel ဖိုင်အမည်၊ အတန်းနံပါတ် သို့မဟုတ် အမှားစာတို။</li>
-          <li>အဖြေ သို့မဟုတ် အစီရင်ခံစာ မှားယွင်းနေသည်ဟု ထင်ပါက အဖွဲ့အစည်းအမည်။</li>
-        </ul>
-      </div>
-      <p class="db-help__lead">ဤအချက်အလက်များကို သင့် DEDC စီမံခန့်ခွဲသူထံ သင့်အသုံးပြုနေကျ ဆက်သွယ်နည်းဖြင့် ပေးပို့ပါ။ ဤဝင်းဒိုးသည် အကူအညီဆိုင်ရာ အချက်အလက်များကို သိမ်းဆည်းမထားပါ။</p>
-      <div class="db-help__actions">
-        <a class="button" href="/dashboard/settings">ဆက်တင်များ ဖွင့်ပါ</a>
-      </div>
-    </div>`,
-  );
 }
 
 function tooltipNode() {
