@@ -522,15 +522,15 @@ class PortalTests(PortalFixture):
     async def test_roadmap_page_serves_separate_assets(self):
         status, _, body = await self.request("/roadmap")
         self.assertEqual(status, 200)
-        self.assertIn("MYANMAR DIGITAL ECONOMY ROADMAP 2030", body)
-        self.assertIn('href="/static/css/pages/roadmap.css"', body)
-        self.assertIn('src="/static/js/roadmap.js"', body)
-        self.assertIn('href="/roadmap" aria-current="page"', body)
+        self.assertIn("MYANMAR DIGITAL ECONOMY", body)
+        self.assertIn('href="/static/css/pages/roadmap.css', body)
+        self.assertIn('src="/static/js/pages/roadmap.js', body)
+        self.assertRegex(body, r'href="/roadmap"[\s\S]*?aria-current="page"')
         self.assertNotIn('href="/home" aria-current="page"', body)
         self.assertIn('href="/#contact"', body)
         for path in (
             "/static/css/pages/roadmap.css",
-            "/static/js/roadmap.js",
+            "/static/js/pages/roadmap.js",
             "/static/css/components/nav-dropdown.css",
         ):
             status, _, _ = await self.request(path)

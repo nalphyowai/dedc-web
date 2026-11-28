@@ -173,6 +173,7 @@
     }
 
     function selectOption(option) {
+      var previous = hidden.value;
       hidden.value = option.dataset.value;
       input.value = option.dataset.label;
       options.forEach(function (item) {
@@ -181,6 +182,13 @@
       clearError();
       closeMenu();
       input.focus();
+      if (previous !== hidden.value) {
+        hidden.dispatchEvent(new Event('change', { bubbles: true }));
+        root.dispatchEvent(new CustomEvent('survey:org-change', {
+          bubbles: true,
+          detail: { value: hidden.value, previous: previous }
+        }));
+      }
     }
 
     function openForBrowsing() {
@@ -876,6 +884,193 @@
     };
   }
 
+  function initDraft(form, questions, wizard) {
+    var draftUrl = form.dataset.draftUrl || '';
+    var csrfInput = form.querySelector('input[name="csrf_token"]');
+    var orgInput = form.querySelector('[data-combobox-value]');
+    var statusNode = form.querySelector('[data-draft-status]');
+    if (!draftUrl || !csrfInput || !orgInput) {
+      return { flush: function () {}, markClean: function () {} };
+    }
+
+    var timer = null;
+    var inflight = null;
+    var pending = false;
+    var dirty = false;
+    var lastSerialized = '';
+
+    function setStatus(message, isError) {
+      if (!statusNode) return;
+      statusNode.textContent = message || '';
+      statusNode.hidden = !message;
+      statusNode.style.color = isError ? '#b91c1c' : '';
+    }
+
+    function collectAnswers() {
+      var answers = {};
+      questions.forEach(function (item) {
+        var q = item.element;
+        var qid = q.dataset.questionId;
+        if (!qid) return;
+        var checked = q.querySelector('input[type="radio"]:checked');
+        var has = checked ? String(checked.value || '') : '';
+        var countInput = q.querySelector('input[type="number"]');
+        var descInput = q.querySelector('textarea');
+        var count = countInput ? String(countInput.value || '').trim() : '';
+        var description = descInput ? String(descInput.value || '') : '';
+        if (has !== '1') {
+          count = '';
+          description = '';
+        }
+        answers[String(qid)] = { has: has, count: count, description: description };
+      });
+      return answers;
+    }
+
+    function payload(orgIdOverride) {
+      var orgId = String(orgIdOverride || orgInput.value || '').trim();
+      return {
+        csrf_token: csrfInput.value,
+        org_id: orgId,
+        uniId: orgId,
+        ministryId: orgId,
+        answers: collectAnswers(),
+      };
+    }
+
+    function canSave(orgIdOverride) {
+      var orgId = String(orgIdOverride || orgInput.value || '').trim();
+      return orgId !== '';
+    }
+
+    function saveNow(useBeacon, orgIdOverride) {
+      if (!canSave(orgIdOverride)) return Promise.resolve(false);
+      var body = JSON.stringify(payload(orgIdOverride));
+      if (!orgIdOverride && body === lastSerialized && !pending) return Promise.resolve(true);
+      if (inflight && !orgIdOverride) {
+        pending = true;
+        return inflight;
+      }
+
+      setStatus('သိမ်းဆည်းနေသည်...', false);
+      if (useBeacon && navigator.sendBeacon) {
+        var blob = new Blob([body], { type: 'application/json' });
+        var ok = navigator.sendBeacon(draftUrl, blob);
+        if (ok) {
+          if (!orgIdOverride) {
+            lastSerialized = body;
+            dirty = false;
+          }
+          setStatus('မူကြမ်း သိမ်းဆည်းပြီး', false);
+        }
+        return Promise.resolve(ok);
+      }
+
+      var request = fetch(draftUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfInput.value,
+        },
+        credentials: 'same-origin',
+        body: body,
+        keepalive: true,
+      })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            return { ok: res.ok, data: data };
+          });
+        })
+        .then(function (result) {
+          if (!result.ok || !result.data || result.data.ok !== true) {
+            setStatus('မူကြမ်း သိမ်းဆည်း၍ မရပါ။', true);
+            return false;
+          }
+          if (!orgIdOverride) {
+            lastSerialized = body;
+            dirty = false;
+          }
+          setStatus('မူကြမ်း သိမ်းဆည်းပြီး', false);
+          return true;
+        })
+        .catch(function () {
+          setStatus('မူကြမ်း သိမ်းဆည်း၍ မရပါ။', true);
+          return false;
+        })
+        .finally(function () {
+          if (!orgIdOverride) {
+            inflight = null;
+            if (pending) {
+              pending = false;
+              schedule(0);
+            }
+          }
+        });
+      if (!orgIdOverride) inflight = request;
+      return request;
+    }
+
+    function schedule(delay) {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(function () {
+        timer = null;
+        saveNow(false);
+      }, typeof delay === 'number' ? delay : 800);
+    }
+
+    function markDirty() {
+      dirty = true;
+      pending = false;
+      schedule(800);
+    }
+
+    form.addEventListener('input', function () {
+      markDirty();
+    });
+    form.addEventListener('change', function () {
+      markDirty();
+    });
+
+    form.addEventListener('survey:group-change', function () {
+      if (dirty) saveNow(false);
+    });
+
+    if (wizard && wizard.showOverview) {
+      var originalShowOverview = wizard.showOverview;
+      wizard.showOverview = function (shouldFocus) {
+        if (dirty) saveNow(false);
+        return originalShowOverview(shouldFocus);
+      };
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden' && dirty) {
+        saveNow(true);
+      }
+    });
+
+    window.addEventListener('pagehide', function () {
+      if (dirty) saveNow(true);
+    });
+
+    return {
+      flush: function () { return saveNow(false); },
+      saveForOrg: function (orgId) { return saveNow(false, orgId); },
+      cancel: function () {
+        if (timer) window.clearTimeout(timer);
+        timer = null;
+        pending = false;
+      },
+      markClean: function () {
+        dirty = false;
+        pending = false;
+        if (timer) window.clearTimeout(timer);
+        timer = null;
+      },
+      isDirty: function () { return dirty; },
+    };
+  }
+
   function init() {
     const comboboxes = Array.from(
       document.querySelectorAll('[data-combobox]')
@@ -968,6 +1163,35 @@
 
     const wizard = initGroupWizard(form);
     initProgress(form, wizard);
+    const draft = initDraft(form, questions, wizard);
+
+    form.addEventListener('survey:org-change', function (event) {
+      var detail = event.detail || {};
+      var previous = String(detail.previous || '').trim();
+      var next = String(detail.value || '').trim();
+      draft.cancel();
+      draft.markClean();
+
+      function go() {
+        var url = new URL(window.location.href);
+        if (next) {
+          url.searchParams.set('org', next);
+        } else {
+          url.searchParams.delete('org');
+        }
+        url.searchParams.delete('status');
+        url.searchParams.delete('saved');
+        url.searchParams.delete('skipped');
+        window.location.assign(url.toString());
+      }
+
+      // Save current in-form answers for the previously selected org, then switch.
+      if (previous) {
+        draft.saveForOrg(previous).catch(function () {}).then(go);
+      } else {
+        go();
+      }
+    });
 
     form.addEventListener('submit', function (event) {
       let firstInvalid = null;
@@ -991,7 +1215,10 @@
         }
       });
 
-      if (!firstInvalid) return;
+      if (!firstInvalid) {
+        draft.markClean();
+        return;
+      }
 
       event.preventDefault();
 
@@ -1058,23 +1285,7 @@
       focusElement(firstInvalid);
     });
 
-    let dirty = false;
-    form.addEventListener('input', function () {
-      dirty = true;
-    });
-    form.addEventListener('change', function () {
-      dirty = true;
-    });
-    form.addEventListener('submit', function (event) {
-      window.setTimeout(function () {
-        if (!event.defaultPrevented) dirty = false;
-      }, 0);
-    });
-    window.addEventListener('beforeunload', function (event) {
-      if (!dirty) return;
-      event.preventDefault();
-      event.returnValue = '';
-    });
+    // Drafts are autosaved to the server; no beforeunload warning needed.
   }
 
   if (document.readyState === 'loading') {

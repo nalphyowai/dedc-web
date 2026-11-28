@@ -170,7 +170,7 @@ def check(page, context, base, ready, output):
     public = context.browser.new_context()
     public.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
     visitor = public.new_page()
-    for route in ('/', '/portal', '/survey/login'):
+    for route in ('/', '/portal'):
         response = visitor.goto(base + route)
         assert response.status == 200, (route, response.status)
         if route != '/':

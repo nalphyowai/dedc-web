@@ -3,18 +3,20 @@ import secrets
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.config import settings
 from app.crud import ministry_survey as survey_crud
 from app.dependencies import get_survey_connection
 from app.routers.web.views import templates
+from app.services import survey_drafts
 from app.services.survey_formatting import year_view as _year_view
 
 router = APIRouter(tags=["ministry survey"])
 
 CSRF_COOKIE = "dedc_ministry_survey"
 CSRF_MAX_AGE = 60 * 60 * 8
+DRAFT_COOKIE = "dedc_ministry_draft"
 MAX_ITEM_COUNT = 2_147_483_647
 MAX_DESCRIPTION_LENGTH = 4_000
 UNGROUPED_KEY = "other"
@@ -126,6 +128,54 @@ def _csrf_value(request):
     return secrets.token_urlsafe(32), True
 
 
+def _draft_cookie_path(year_id):
+    return f"/surveys/ministry/{year_id}"
+
+
+def _draft_token(request):
+    token = request.cookies.get(DRAFT_COOKIE, "")
+    return token if token else ""
+
+
+def _set_draft_cookie(response, year_id, token):
+    response.set_cookie(
+        DRAFT_COOKIE,
+        token,
+        max_age=survey_drafts.DRAFT_COOKIE_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+        secure=settings.PORTAL_COOKIE_SECURE,
+        path=_draft_cookie_path(year_id),
+    )
+
+
+def _clear_draft_cookie(response, year_id):
+    response.delete_cookie(DRAFT_COOKIE, path=_draft_cookie_path(year_id))
+
+
+def _draft_form_values(draft_answers, questions):
+    values = {}
+    for question in questions:
+        qid = question["mQId"]
+        raw = draft_answers.get(str(qid)) or draft_answers.get(qid) or {}
+        has = str(raw.get("has") or "").strip()
+        if has not in ("0", "1"):
+            has = ""
+        count = str(raw.get("count") or "").strip()
+        description = str(raw.get("description") or "")
+        if has != "1":
+            count = ""
+            description = ""
+        values[qid] = {"has": has, "count": count, "description": description}
+    return values
+
+
+def _merge_values(base, override):
+    merged = dict(base or {})
+    merged.update(override or {})
+    return merged
+
+
 def _form_values(form, questions):
     values = {}
     for question in questions:
@@ -222,12 +272,20 @@ def _render_form(
     submitted_status=None,
     saved=0,
     skipped=0,
+    draft_token=None,
+    set_draft_cookie=False,
+    submitted_answered_count=0,
 ):
     values = values or {}
     errors = errors or []
     errors_by_question = errors_by_question or {}
     if csrf_token is None:
         csrf_token, set_csrf_cookie = _csrf_value(request)
+    if draft_token is None:
+        draft_token = _draft_token(request)
+        if not draft_token:
+            draft_token = survey_drafts.new_draft_token()
+            set_draft_cookie = True
 
     selected_ministry = next(
         (
@@ -269,6 +327,8 @@ def _render_form(
             "submitted_status": submitted_status,
             "saved": saved,
             "skipped": skipped,
+            "draft_token": draft_token,
+            "submitted_answered_count": submitted_answered_count,
         },
         status_code=status_code,
     )
@@ -282,6 +342,8 @@ def _render_form(
             secure=settings.PORTAL_COOKIE_SECURE,
             path="/surveys/ministry",
         )
+    if set_draft_cookie and draft_token:
+        _set_draft_cookie(response, year["yID"], draft_token)
     return response
 
 
@@ -324,19 +386,49 @@ def ministry_survey_form(
     saved = _query_int(request.query_params.get("saved"))
     skipped = _query_int(request.query_params.get("skipped"))
     ministries = survey_crud.ministries(connection)
+    valid_org_ids = {m["ministryId"] for m in ministries}
+
+    draft_token = _draft_token(request)
+    set_draft_cookie = False
+    if not draft_token:
+        draft_token = survey_drafts.new_draft_token()
+        set_draft_cookie = True
+    draft = survey_drafts.get_active_draft(
+        connection, draft_token, "ministry", year_id
+    )
+
     selected_ministry_id = _query_int(request.query_params.get("org")) or None
-    values = {}
-    if selected_ministry_id and any(
-        ministry["ministryId"] == selected_ministry_id
-        for ministry in ministries
-    ):
-        values = survey_crud.saved_answers(
-            connection,
-            selected_ministry_id,
-            [question["mQId"] for question in questions],
-        )
-    else:
+    if selected_ministry_id not in valid_org_ids:
         selected_ministry_id = None
+    if selected_ministry_id is None and draft and draft.get("org_id") in valid_org_ids:
+        candidate = draft["org_id"]
+        existing = survey_crud.saved_answers(
+            connection, candidate, [q["mQId"] for q in questions]
+        )
+        if not existing:
+            selected_ministry_id = candidate
+
+    values = {}
+    submitted_answered_count = 0
+    question_ids = [question["mQId"] for question in questions]
+    if selected_ministry_id:
+        final_answers = survey_crud.saved_answers(
+            connection, selected_ministry_id, question_ids
+        )
+        submitted_answered_count = len(final_answers)
+        if submitted_answered_count > 0:
+            # Final answers exist: show message only, do not prefill or merge draft.
+            values = {}
+        else:
+            org_draft = survey_drafts.get_active_draft_for_org(
+                connection, "ministry", year_id, selected_ministry_id
+            )
+            if org_draft:
+                values = _draft_form_values(org_draft.get("answers", {}), questions)
+                if org_draft.get("draft_token"):
+                    draft_token = org_draft["draft_token"]
+                    set_draft_cookie = True
+
     return _render_form(
         request,
         year,
@@ -347,7 +439,92 @@ def ministry_survey_form(
         submitted_status=submitted_status,
         saved=saved,
         skipped=skipped,
+        draft_token=draft_token,
+        set_draft_cookie=set_draft_cookie,
+        submitted_answered_count=submitted_answered_count,
     )
+
+
+@router.post("/surveys/ministry/{year_id}/draft")
+async def save_ministry_draft(
+    request: Request,
+    year_id: int,
+    connection=Depends(get_survey_connection),
+):
+    year = survey_crud.active_year(connection, year_id)
+    if not year:
+        return JSONResponse({"ok": False, "error": "unavailable"}, status_code=404)
+
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid_json"}, status_code=400)
+
+    cookie_token = request.cookies.get(CSRF_COOKIE, "")
+    header_token = str(request.headers.get("X-CSRF-Token") or "")
+    body_token = str(payload.get("csrf_token") or "")
+    form_token = header_token or body_token
+    if (
+        not cookie_token
+        or not form_token
+        or not secrets.compare_digest(cookie_token, form_token)
+    ):
+        return JSONResponse({"ok": False, "error": "csrf"}, status_code=400)
+
+    draft_token = _draft_token(request)
+    if not draft_token:
+        draft_token = str(payload.get("draft_token") or "").strip()
+    if not draft_token:
+        draft_token = survey_drafts.new_draft_token()
+
+    questions = survey_crud.questions_for_year(connection, year_id)
+    question_ids = [q["mQId"] for q in questions]
+    ministries = survey_crud.ministries(connection)
+    valid_org_ids = {m["ministryId"] for m in ministries}
+
+    raw_org = payload.get("ministryId", payload.get("org_id"))
+    try:
+        org_id = int(raw_org)
+    except (TypeError, ValueError):
+        org_id = None
+    if org_id not in valid_org_ids:
+        existing = survey_drafts.get_active_draft(
+            connection, draft_token, "ministry", year_id
+        )
+        org_id = existing.get("org_id") if existing else None
+    if org_id not in valid_org_ids:
+        return JSONResponse({"ok": False, "error": "invalid_org"}, status_code=400)
+
+    final_answers = survey_crud.saved_answers(connection, org_id, question_ids)
+    if final_answers:
+        survey_drafts.cleanup_org_drafts(connection, "ministry", year_id, org_id)
+        return JSONResponse({"ok": True, "skipped": "already_submitted"})
+
+    incoming = survey_drafts.normalize_answers(payload.get("answers") or {}, question_ids)
+    existing = survey_drafts.get_active_draft(
+        connection, draft_token, "ministry", year_id
+    )
+    existing_answers = existing.get("answers", {}) if existing else {}
+    merged = survey_drafts.merge_answers(existing_answers, incoming)
+
+    survey_drafts.save_draft(
+        connection,
+        draft_token=draft_token,
+        survey_type="ministry",
+        year_id=year_id,
+        org_id=org_id,
+        answers=merged,
+    )
+
+    response = JSONResponse(
+        {
+            "ok": True,
+            "draft_token": draft_token,
+            "saved_at": survey_drafts._utcnow().isoformat() + "Z",
+        }
+    )
+    _set_draft_cookie(response, year_id, draft_token)
+    return response
 
 
 @router.post("/surveys/ministry/{year_id}", response_class=HTMLResponse)
@@ -414,6 +591,9 @@ async def submit_ministry_survey(
     saved, skipped = survey_crud.save_answers(
         connection, ministry_id, questions, answers
     )
+    draft_token = _draft_token(request)
+    survey_drafts.cleanup_org_drafts(connection, "ministry", year_id, ministry_id)
+
     if saved and skipped:
         status = "partial"
     elif saved:
@@ -428,9 +608,12 @@ async def submit_ministry_survey(
             "org": ministry_id,
         }
     )
-    return RedirectResponse(
+    response = RedirectResponse(
         f"/surveys/ministry/{year_id}?{query}", status_code=303
     )
+    if draft_token:
+        _clear_draft_cookie(response, year_id)
+    return response
 
 
 def _query_int(value):

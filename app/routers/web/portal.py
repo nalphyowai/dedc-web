@@ -136,7 +136,7 @@ def dashboard(request: Request, admin: AdminIdentity = Depends(require_admin)):
         request.cookies[COOKIE_NAME],
         username=admin.username,
         page="overview",
-        page_title="DEDC Survey Dashboard",
+        page_title="စစ်တမ်း ထိန်းချုပ်မှုမျက်နှာပြင်",
     )
 
 

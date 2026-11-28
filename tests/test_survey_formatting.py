@@ -5,7 +5,7 @@ from app.services.survey_formatting import to_myanmar_number, year_label, year_v
 
 
 class SurveyFormattingTests(unittest.TestCase):
-    def test_range_label_includes_burmese_years_and_end_month(self):
+    def test_range_label_includes_burmese_years_and_both_months(self):
         label = year_label(
             date(2016, 1, 1),
             date(2020, 12, 31),
@@ -13,16 +13,16 @@ class SurveyFormattingTests(unittest.TestCase):
         )
         self.assertEqual(
             label,
-            "၂၀၁၆ ခုနှစ် မှ ၂၀၂၀ ခုနှစ်၊ ဒီဇင်ဘာလအထိ",
+            "၂၀၁၆ ခုနှစ် ဇန်နဝါရီလ မှ ၂၀၂၀ ဒီဇင်ဘာလအထိ",
         )
 
-    def test_single_year_label_includes_end_month_once(self):
+    def test_single_year_label_includes_both_months(self):
         label = year_label(
             date(2024, 1, 1),
             date(2024, 12, 31),
             1,
         )
-        self.assertEqual(label, "၂၀၂၄ ခုနှစ်၊ ဒီဇင်ဘာလအထိ")
+        self.assertEqual(label, "၂၀၂၄ ခုနှစ် ဇန်နဝါရီလ မှ ၂၀၂၄ ဒီဇင်ဘာလအထိ")
 
     def test_year_view_exposes_parts_for_card_layout(self):
         view = year_view(
@@ -34,12 +34,13 @@ class SurveyFormattingTests(unittest.TestCase):
             }
         )
         self.assertEqual(view["startYear"], "၂၀၁၆")
+        self.assertEqual(view["startMonth"], "ဇန်နဝါရီ")
         self.assertEqual(view["endYear"], "၂၀၂၀")
         self.assertEqual(view["endMonth"], "ဒီဇင်ဘာ")
         self.assertTrue(view["showRange"])
         self.assertEqual(
             view["label"],
-            "၂၀၁၆ ခုနှစ် မှ ၂၀၂၀ ခုနှစ်၊ ဒီဇင်ဘာလအထိ",
+            "၂၀၁၆ ခုနှစ် ဇန်နဝါရီလ မှ ၂၀၂၀ ဒီဇင်ဘာလအထိ",
         )
 
     def test_missing_dates_fall_back_to_identifier(self):

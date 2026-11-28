@@ -24,8 +24,8 @@ window.MOST.initLoginDialog = function () {
         event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
   });
   dialog.addEventListener('close', function () {
-    form.reset();
-    status.hidden = true;
+    if (typeof form.reset === 'function') form.reset();
+    if (status) status.hidden = true;
     if (opener) opener.focus();
     document.dispatchEvent(new Event('most:dialogchange'));
   });

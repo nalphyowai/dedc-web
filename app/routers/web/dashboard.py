@@ -26,7 +26,7 @@ def editor(
         request.cookies[COOKIE_NAME],
         username=admin.username,
         page="editor",
-        page_title="Form builder",
+        page_title="စစ်တမ်း တည်ဆောက်ခြင်း",
         form_id=form_id,
     )
 
@@ -41,7 +41,7 @@ def preview(
         request.cookies[COOKIE_NAME],
         username=admin.username,
         page="preview",
-        page_title="Form preview",
+        page_title="စစ်တမ်း အစမ်းကြည့်ခြင်း",
         form_id=form_id,
     )
 

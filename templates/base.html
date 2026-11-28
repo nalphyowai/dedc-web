@@ -22,16 +22,22 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="/static/css/style.css" />
-    <link rel="stylesheet" href="/static/css/main.css" />
+    <link rel="stylesheet" href="/static/css/main.css?v=20261127-nav1" />
+    {% block legacy_page_css %}
+    <link rel="stylesheet" href="/static/css/components/carousel.css" />
+    <link rel="stylesheet" href="/static/css/pages/home.css" />
     <link rel="stylesheet" href="/static/css/home.css" />
+    {% endblock %}
     <link rel="stylesheet" href="/static/css/components/nav-dropdown.css" />
+    <link rel="stylesheet" href="/static/css/components/footer.css?v=20261127-footer1" />
     {% block extra_css %}{% endblock %}
 
     <script defer src="/static/js/navigation.js"></script>
-    <script defer src="/static/js/carousel.js"></script>
     <script defer src="/static/js/login-dialog.js"></script>
     <script defer src="/static/js/main.js"></script>
+    {% block legacy_page_js %}
+    <script defer src="/static/js/carousel.js"></script>
+    {% endblock %}
   </head>
 
   <body>
@@ -61,6 +67,70 @@
             {% if current_path in ("/", "/home") %}aria-current="page"{% endif %}
             >ပင်မစာမျက်နှာ</a
           >
+          <div class="nav-dropdown">
+            <a
+              class="nav-dropdown__trigger"
+              href="/roadmap"
+              aria-haspopup="true"
+              {% if current_path == "/roadmap" %}aria-current="page"{% endif %}
+            >
+              မဏ္ဍိုင်များ
+              <span class="nav-dropdown__caret" aria-hidden="true">
+                <svg
+                  viewBox="0 0 12 8"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                >
+                  <path d="m1 1.5 5 5 5-5" />
+                </svg>
+              </span>
+            </a>
+
+            <div class="nav-dropdown__panel">
+              <p class="nav-dropdown__eyebrow">ROADMAP 2030</p>
+
+              <ul class="nav-dropdown__items">
+                <li>
+                  <a href="/roadmap#pillar-2"
+                    ><span class="num">၂</span> ဒီဂျစ်တယ်ငွေပေးချေမှု</a
+                  >
+                </li>
+                <li>
+                  <a href="/roadmap#pillar-3"
+                    ><span class="num">၃</span> ဒီဂျစ်တယ်အခြေခံအဆောက်အဦ</a
+                  >
+                </li>
+                <li>
+                  <a href="/roadmap#pillar-4"
+                    ><span class="num">၄</span> ဒီဂျစ်တယ်အစိုးရ</a
+                  >
+                </li>
+                <li>
+                  <a href="/roadmap#pillar-6"
+                    ><span class="num">၆</span> ဒီဂျစ်တယ်ပါဝင်မှု</a
+                  >
+                </li>
+                <li>
+                  <a href="/roadmap#pillar-7"
+                    ><span class="num">၇</span> ဒီဂျစ်တယ်ကျွမ်းကျင်မှု</a
+                  >
+                </li>
+                <li>
+                  <a href="/roadmap#pillar-8"
+                    ><span class="num">၈</span> ဒီဂျစ်တယ်ဆန်းသစ်တီထွင်မှု</a
+                  >
+                </li>
+                <li>
+                  <a href="/roadmap#pillar-9"
+                    ><span class="num">၉</span> ဥပဒေမူဘောင်</a
+                  >
+                </li>
+              </ul>
+
+              <a class="nav-dropdown__all" href="/roadmap">မဏ္ဍိုင်အားလုံး ကြည့်ရန်</a>
+            </div>
+          </div>
           <div class="nav-dropdown">
             <a
               class="nav-dropdown__trigger"
@@ -129,70 +199,6 @@
               <a class="nav-dropdown__all" href="/surveys">စစ်တမ်း ရွေးချယ်ရန်</a>
             </div>
           </div>
-          <div class="nav-dropdown">
-            <a
-              class="nav-dropdown__trigger"
-              href="/roadmap"
-              aria-haspopup="true"
-              {% if current_path == "/roadmap" %}aria-current="page"{% endif %}
-            >
-              မဏ္ဍိုင်များ
-              <span class="nav-dropdown__caret" aria-hidden="true">
-                <svg
-                  viewBox="0 0 12 8"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                >
-                  <path d="m1 1.5 5 5 5-5" />
-                </svg>
-              </span>
-            </a>
-
-            <div class="nav-dropdown__panel">
-              <p class="nav-dropdown__eyebrow">ROADMAP 2030</p>
-
-              <ul class="nav-dropdown__items">
-                <li>
-                  <a href="/roadmap#pillar-2"
-                    ><span class="num">၂</span> ဒီဂျစ်တယ်ငွေပေးချေမှု</a
-                  >
-                </li>
-                <li>
-                  <a href="/roadmap#pillar-3"
-                    ><span class="num">၃</span> ဒီဂျစ်တယ်အခြေခံအဆောက်အဦ</a
-                  >
-                </li>
-                <li>
-                  <a href="/roadmap#pillar-4"
-                    ><span class="num">၄</span> ဒီဂျစ်တယ်အစိုးရ</a
-                  >
-                </li>
-                <li>
-                  <a href="/roadmap#pillar-6"
-                    ><span class="num">၆</span> ဒီဂျစ်တယ်ပါဝင်မှု</a
-                  >
-                </li>
-                <li>
-                  <a href="/roadmap#pillar-7"
-                    ><span class="num">၇</span> ဒီဂျစ်တယ်ကျွမ်းကျင်မှု</a
-                  >
-                </li>
-                <li>
-                  <a href="/roadmap#pillar-8"
-                    ><span class="num">၈</span> ဒီဂျစ်တယ်ဆန်းသစ်တီထွင်မှု</a
-                  >
-                </li>
-                <li>
-                  <a href="/roadmap#pillar-9"
-                    ><span class="num">၉</span> ဥပဒေမူဘောင်</a
-                  >
-                </li>
-              </ul>
-
-              <a class="nav-dropdown__all" href="/roadmap">မဏ္ဍိုင်အားလုံး ကြည့်ရန်</a>
-            </div>
-          </div>
         </nav>
 
         <button
@@ -227,6 +233,11 @@
           >ပင်မစာမျက်နှာ</a
         >
         <a
+          href="/roadmap"
+          {% if current_path == "/roadmap" %}aria-current="page"{% endif %}
+          >မဏ္ဍိုင်များ</a
+        >
+        <a
           href="/surveys"
           {% if current_path.startswith("/surveys") %}aria-current="page"{% endif %}
           >စစ်တမ်းများ</a
@@ -235,19 +246,6 @@
           <a href="/surveys/ministry">ဝန်ကြီးဌာန စစ်တမ်း</a>
           <a href="/surveys/university">တက္ကသိုလ် စစ်တမ်း</a>
         </div>
-        <a href="/#survey">မိတ်ဆက်</a>
-        <a href="/#departments">ဦးစီးဌာနများ</a>
-        <a
-          href="/roadmap"
-          {% if current_path == "/roadmap" %}aria-current="page"{% endif %}
-          >မဏ္ဍိုင်များ</a
-        >
-        <a href="/#contact">ဆက်သွယ်ရန်</a>
-        {% if not current_path.startswith("/surveys") %}
-          <button class="button button--pill" type="button" data-login-open>
-            လော့အင် ဝင်ရန်
-          </button>
-        {% endif %}
       </nav>
     </header>
 
@@ -257,12 +255,26 @@
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <a class="footer-brand" href="/home">သိပ္ပံနှင့်နည်းပညာဝန်ကြီးဌာန</a>
-        <p>Developed By University of Computer Studies Taungoo</p>
-        <p class="footer-brand">
-          © 2026 သိပ္ပံနှင့်နည်းပညာဝန်ကြီးဌာန။ မူပိုင်ခွင့်အားလုံး လက်ဝယ်ရှိသည်။
-        </p>
-        <!-- <a class="back-to-top" href="#home" aria-label="စာမျက်နှာထိပ်သို့ ပြန်သွားရန်">↑</a> -->
+        <a class="footer-brand" href="/home">
+          <span class="footer-logo">
+            <img
+              src="/static/img/logo.png"
+              alt=""
+              width="36"
+              height="36"
+            />
+          </span>
+          <span class="footer-brand-text">
+            <strong>သိပ္ပံနှင့်နည်းပညာဝန်ကြီးဌာန</strong>
+            <span lang="en">Ministry of Science and Technology</span>
+          </span>
+        </a>
+        <div class="footer-meta">
+          <p class="footer-developed">Developed by University of Computer Studies Taungoo</p>
+          <p class="footer-copyright">
+            © 2026 သိပ္ပံနှင့်နည်းပညာဝန်ကြီးဌာန။ မူပိုင်ခွင့်အားလုံး လက်ဝယ်ရှိသည်။
+          </p>
+        </div>
       </div>
     </footer>
 
@@ -289,14 +301,11 @@
               ×
             </button>
           </div>
-          <form id="login-form" action="/survey/login" method="get">
-            <p>သင့်အကောင့်ဖြင့် စစ်တမ်းများကို ဖြည့်သွင်းပါ။</p>
-            <button class="button button--primary" type="submit">
-              Survey sign in →
-            </button>
-            <a class="button" href="/portal">Administrator sign in →</a>
+          <div id="login-form" class="field-stack">
+            <p>စီမံခန့်ခွဲသူအကောင့်ဖြင့် ဆက်လက်ဝင်ရောက်ပါ။</p>
+            <a class="button button--primary" href="/portal">Administrator sign in →</a>
             <p class="form-status" role="status" hidden></p>
-          </form>
+          </div>
         </div>
       </dialog>
     {% endif %}

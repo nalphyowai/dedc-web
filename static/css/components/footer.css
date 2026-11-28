@@ -1,0 +1,108 @@
+/* Shared footer component. Loaded after page styles so it owns the footer look. */
+.site-footer {
+  position: relative;
+  color: var(--color-footer-text);
+  background: linear-gradient(120deg, #0f3567 0%, #1556a6 100%);
+}
+
+.site-footer::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--home-accent), #79c0ff);
+}
+
+.footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  min-height: 132px;
+  padding-block: 32px;
+}
+
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  color: #fff;
+  text-decoration: none;
+}
+
+.footer-logo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(7, 29, 58, .22);
+}
+
+.footer-logo img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.footer-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.footer-brand-text strong {
+  color: #fff;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.footer-brand-text [lang="en"] {
+  color: rgba(255, 255, 255, .68);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.footer-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  text-align: right;
+  font-size: .82rem;
+  line-height: 1.7;
+}
+
+.footer-meta p {
+  margin: 0;
+}
+
+.footer-developed {
+  color: rgba(255, 255, 255, .92);
+}
+
+.footer-copyright {
+  color: rgba(255, 255, 255, .64);
+  font-size: .76rem;
+}
+
+@media (max-width: 760px) {
+  .footer-inner {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding-block: 28px;
+  }
+
+  .footer-meta {
+    align-items: flex-start;
+    text-align: left;
+  }
+}

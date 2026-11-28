@@ -43,18 +43,18 @@ const ICONS = {
 
 const SIDES = {
   ministry: {
-    label: "Ministry",
-    organization: "ministries",
-    title: "Ministry Response Rate",
+    label: "ဝန်ကြီးဌာန",
+    organization: "ဝန်ကြီးဌာနများ",
+    title: "ဝန်ကြီးဌာန ဖြေဆိုနှုန်း",
     description:
-      "Responses to each published Ministry question in the selected period.",
+      "ထုတ်ဝေထားသော ဝန်ကြီးဌာန စစ်တမ်းမေးခွန်းတစ်ခုချင်းစီ၏ ဖြေဆိုနှုန်း။",
   },
   university: {
-    label: "University",
-    organization: "universities",
-    title: "University Response Rate",
+    label: "တက္ကသိုလ်",
+    organization: "တက္ကသိုလ်များ",
+    title: "တက္ကသိုလ် ဖြေဆိုနှုန်း",
     description:
-      "Responses to each published University question in the selected period.",
+      "ထုတ်ဝေထားသော တက္ကသိုလ် စစ်တမ်းမေးခွန်းတစ်ခုချင်းစီ၏ ဖြေဆိုနှုန်း။",
   },
 };
 
@@ -77,14 +77,12 @@ function rateText(value) {
 }
 
 function periodText(period) {
-  return period?.label || "No published period";
+  return period?.label || "ထုတ်ဝေထားသော စစ်တမ်းကာလ မရှိပါ";
 }
 
 function setHeading() {
-  document.querySelector(".page-heading h1").textContent =
-    "DEDC Survey Dashboard";
-  document.querySelector("#page-description").textContent =
-    "Survey Data Overview and Analytics";
+  const heading = document.querySelector(".page-heading");
+  if (heading) heading.style.display = "none";
 }
 
 function showError(error) {
@@ -93,51 +91,19 @@ function showError(error) {
   document.querySelector("#content").innerHTML = `
     <div class="db-dashboard">
       <div class="notice error" role="alert">${e(
-        error?.message || "The dashboard could not be loaded.",
+        error?.message || "ထိန်းချုပ်မှုမျက်နှာပြင်ကို ဖွင့်မရပါ။",
       )}</div>
-      <div><button class="button" id="db-retry" type="button">Try again</button></div>
+      <div><button class="button" id="db-retry" type="button">ထပ်စမ်းကြည့်ရန်</button></div>
     </div>`;
   document.querySelector("#db-retry").onclick = () => loadDashboardPage();
 }
 
-function periodOptions(data) {
-  if (!data.periods.length) {
-    return '<option value="">No published survey periods</option>';
-  }
-  return data.periods
-    .map(
-      (period) =>
-        `<option value="${period.year_id}" ${
-          period.year_id === data.selected_year_id ? "selected" : ""
-        }>${e(periodText(period))}</option>`,
-    )
-    .join("");
-}
-
-function renderActions(data) {
-  const username = document.body.dataset.username || "Administrator";
-  document.querySelector("#page-actions").innerHTML = `
-    <div class="db-head-tools">
-      <span class="db-signed-in">
-        <span class="db-signed-in__dot" aria-hidden="true"></span>
-        Signed in as <strong>${e(username)}</strong>
-      </span>
-      <label class="db-period-filter">
-        <span>Survey period</span>
-        <select id="db-period-select" ${
-          data.periods.length ? "" : "disabled"
-        } aria-label="Survey period">${periodOptions(data)}</select>
-      </label>
-    </div>`;
-
-  const select = document.querySelector("#db-period-select");
-  if (select && data.periods.length) {
-    select.addEventListener("change", () => loadPeriod(select.value));
-  }
+function renderActions() {
+  document.querySelector("#page-actions").innerHTML = "";
 }
 
 function metricCard({ tone, icon, label, value, hint, href, action }) {
-  const accessibleName = `${label}: ${value}. ${hint}. ${action}`;
+  const accessibleName = `${label}: ${value}။ ${hint}။ ${action}`;
   return `<a class="db-metric db-metric--${tone}" href="${href}" aria-label="${e(
     accessibleName,
   )}">
@@ -154,48 +120,48 @@ function metricCard({ tone, icon, label, value, hint, href, action }) {
 function summaryMarkup(data) {
   const summary = data.summary;
   const responseHint = summary.selected_expected
-    ? `${number(summary.selected_answered)} of ${number(
+    ? `ဖြေဆိုနိုင်သော မေးခွန်းအဖြေ ${number(
         summary.selected_expected,
-      )} eligible question responses`
-    : "No eligible answers in this period";
-  return `<section class="db-summary" aria-label="Survey summary">
+      )} ခုအနက် ${number(summary.selected_answered)} ခု ဖြေဆိုထားသည်`
+    : "ဤကာလတွင် ဖြေဆိုနိုင်သော အဖြေ မရှိပါ";
+  return `<section class="db-summary" aria-label="စစ်တမ်း အကျဉ်းချုပ်">
     ${metricCard({
       tone: "universities",
       icon: ICONS.university,
-      label: "Universities",
+      label: "တက္ကသိုလ်များ",
       value: number(summary.universities),
-      hint: "Registered institutions",
+      hint: "မှတ်ပုံတင်ထားသော တက္ကသိုလ်များ",
       href: "/dashboard/departments",
-      action: "Open the university directory.",
+      action: "တက္ကသိုလ် စာရင်းကို ဖွင့်ရန်။",
     })}
     ${metricCard({
       tone: "ministries",
       icon: ICONS.ministry,
-      label: "Ministries",
+      label: "ဝန်ကြီးဌာနများ",
       value: number(summary.ministries),
-      hint: "Registered ministries",
+      hint: "မှတ်ပုံတင်ထားသော ဝန်ကြီးဌာနများ",
       href: "/dashboard/ministries",
-      action: "Open the ministry directory.",
+      action: "ဝန်ကြီးဌာန စာရင်းကို ဖွင့်ရန်။",
     })}
     ${metricCard({
       tone: "questions",
       icon: ICONS.questions,
-      label: "Total Questions",
+      label: "မေးခွန်း စုစုပေါင်း",
       value: number(summary.total_questions),
-      hint: `${number(summary.university_questions)} university · ${number(
+      hint: `တက္ကသိုလ် ${number(summary.university_questions)} ခု · ဝန်ကြီးဌာန ${number(
         summary.ministry_questions,
-      )} ministry`,
+      )} ခု`,
       href: "/dashboard/forms",
-      action: "Open survey management.",
+      action: "စစ်တမ်း စီမံခန့်ခွဲမှုကို ဖွင့်ရန်။",
     })}
     ${metricCard({
       tone: "response",
       icon: ICONS.rate,
-      label: "Overall Response Rate",
+      label: "ခြုံငုံ ဖြေဆိုနှုန်း",
       value: rateText(summary.overall_response_rate),
       hint: responseHint,
       href: "/dashboard/reports",
-      action: "Open reports.",
+      action: "အစီရင်ခံစာများကို ဖွင့်ရန်။",
     })}
   </section>`;
 }
@@ -208,55 +174,53 @@ function emptyPanel(title, copy) {
   </div>`;
 }
 
-function chartMarkup(questions, graph) {
+function chartMarkup(graph) {
+  const years = graph.years || [];
   if (!graph.eligible_organizations) {
     return emptyPanel(
-      "No eligible organizations",
-      "Register organizations of this type before response rates can be calculated.",
+      "ဖြေဆိုနိုင်သော အဖွဲ့အစည်း မရှိပါ",
+      "ဖြေဆိုနှုန်း တွက်ချက်နိုင်ရန် ဤအမျိုးအစားအတွက် အဖွဲ့အစည်းများကို ဦးစွာ မှတ်ပုံတင်ပါ။",
     );
   }
-  if (!questions.length) {
+  if (!years.length) {
     return emptyPanel(
-      "No questions in this view",
-      "Publish questions for this survey period or choose another section.",
+      "ထုတ်ဝေထားသော စစ်တမ်း မရှိပါ",
+      "ဤအမျိုးအစားအတွက် စစ်တမ်းကာလကို ထုတ်ဝေပြီး မေးခွန်းများ ထည့်သွင်းပါ။",
     );
   }
 
-  const bars = questions
-    .map((question, index) => {
-      const value = question.rate === null ? 0 : Number(question.rate);
-      const fullQuestion = question.text || "Untitled question";
-      const label = `Q${index + 1}`;
-      const rate = rateText(question.rate);
-      const aria = `${rate} ${label}: ${fullQuestion} Response rate ${rate}. ${number(
-        question.answered,
-      )} of ${number(
-        question.eligible,
-      )} eligible organizations answered. Section: ${question.section_title}`;
+  const bars = years
+    .map((year) => {
+      const value = year.overall_rate === null ? 0 : Number(year.overall_rate);
+      const label = year.label || "မသိ ကာလ";
+      const rate = rateText(year.overall_rate);
+      const aria = `${label}။ ဖြေဆိုနှုန်း ${rate}။ ဖြေဆိုနိုင်သော အဖြေ ${number(
+        year.expected_total,
+      )} ခုအနက် ${number(year.answered_total)} ခု ဖြေဆိုထားသည်။ မေးခွန်း ${number(
+        year.question_count,
+      )} ခု။`;
       return `<button type="button" class="db-bar" style="--rate:${value}"
-        data-question="${e(fullQuestion)}"
-        data-section="${e(question.section_title)}"
-        data-answered="${question.answered}"
-        data-eligible="${question.eligible}"
-        data-rate="${question.rate === null ? "" : question.rate}"
+        data-question="${e(label)}"
+        data-section="စစ်တမ်းကာလ"
+        data-answered="${year.answered_total}"
+        data-eligible="${year.expected_total}"
+        data-rate="${year.overall_rate === null ? "" : year.overall_rate}"
         aria-label="${e(aria)}">
         <span class="db-bar__track">
-          <span class="db-bar__value" aria-hidden="true">${rateText(
-            question.rate,
-          )}</span>
+          <span class="db-bar__value" aria-hidden="true">${rate}</span>
           <span class="db-bar__fill" aria-hidden="true"></span>
         </span>
-        <span class="db-bar__label" aria-hidden="true">${label}</span>
+        <span class="db-bar__label" aria-hidden="true">${e(label)}</span>
       </button>`;
     })
     .join("");
 
-  return `<div class="db-chart" role="group" aria-label="Question response rates">
+  return `<div class="db-chart" role="group" aria-label="စစ်တမ်းကာလအလိုက် ဖြေဆိုနှုန်းများ">
     <div class="db-chart__axis" aria-hidden="true">
       <span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span>
     </div>
-    <div class="db-chart__viewport" tabindex="0" role="region" aria-label="Scrollable question chart">
-      <div class="db-chart__plot" style="--bars:${questions.length}">
+    <div class="db-chart__viewport" tabindex="0" role="region" aria-label="ရွှေ့ကြည့်နိုင်သော စစ်တမ်းကာလ ဇယား">
+      <div class="db-chart__plot" style="--bars:${years.length}">
         <div class="db-chart__grid" aria-hidden="true">
           <span></span><span></span><span></span><span></span><span></span>
         </div>
@@ -266,15 +230,10 @@ function chartMarkup(questions, graph) {
   </div>`;
 }
 
-function chartCard(side, graph, period) {
+function chartCard(side, graph) {
   const meta = SIDES[side];
-  const sectionOptions = [
-    `<option value="all">All Sections (${graph.sections.length})</option>`,
-    ...graph.sections.map(
-      (section) =>
-        `<option value="${e(section.key)}">${e(section.title)}</option>`,
-    ),
-  ].join("");
+  const years = graph.years || [];
+  const latest = years.length ? years[years.length - 1] : null;
 
   return `<article class="db-chart-card db-chart-card--${side}" data-chart-card="${side}">
     <header class="db-chart-card__head">
@@ -284,39 +243,30 @@ function chartCard(side, graph, period) {
         <p>${meta.description}</p>
       </div>
       <div class="db-chart-card__tools">
-        <span class="db-rate-chip"><span>View rate</span><strong data-chart-rate="${side}">${rateText(
+        <span class="db-rate-chip"><span>နောက်ဆုံး ဖြေဆိုနှုန်း</span><strong data-chart-rate="${side}">${rateText(
           graph.overall_rate,
         )}</strong></span>
-        <label class="db-section-filter">
-          <span>Section</span>
-          <select data-section-filter="${side}" aria-label="${
-            meta.title
-          } section filter">${sectionOptions}</select>
-        </label>
       </div>
     </header>
     <div class="db-chart-card__meta">
-      <span><strong data-chart-count="${side}">${number(
-        graph.question_count,
-      )}</strong> questions</span>
-      <span><strong data-chart-answered="${side}">${number(
-        graph.answered_total,
-      )}</strong> of <strong data-chart-expected="${side}">${number(
+      <span>ထုတ်ဝေထားသော စစ်တမ်းကာလ <strong data-chart-count="${side}">${number(
+        years.length,
+      )}</strong> ခု</span>
+      <span>ဖြေဆိုနိုင်သော အဖြေ <strong data-chart-expected="${side}">${number(
         graph.expected_total,
-      )}</strong> eligible answers</span>
-      <span><strong>${number(
+      )}</strong> ခုအနက် <strong data-chart-answered="${side}">${number(
+        graph.answered_total,
+      )}</strong> ခု</span>
+      <span>ဖြေဆိုနိုင်သော ${meta.organization} <strong>${number(
         graph.eligible_organizations,
-      )}</strong> eligible ${meta.organization}</span>
+      )}</strong> ခု</span>
     </div>
     <div class="db-chart-card__body" data-chart-body="${side}">${chartMarkup(
-      graph.questions,
       graph,
     )}</div>
     <footer class="db-chart-card__foot">
-      <span class="db-chart-hint">${ICONS.info} Hover or focus a bar for the full question and counts.</span>
-      <span class="db-period-chip">${ICONS.calendar}${e(
-        periodText(period),
-      )}</span>
+      <span class="db-chart-hint">${ICONS.info} စစ်တမ်းကာလတစ်ခုချင်းစီ၏ ဖြေဆိုနှုန်းနှင့် အရေအတွက်ကို ကြည့်ရန် ဘားတစ်ခုကို ညွှန်ပြပါ သို့မဟုတ် ဖိုကပ်လုပ်ပါ။</span>
+      ${latest ? `<span class="db-period-chip">${ICONS.calendar}${e(latest.label)}</span>` : ""}
     </footer>
   </article>`;
 }
@@ -344,56 +294,42 @@ function quickLinkCard({
 }
 
 function quickLinksMarkup() {
-  return `<section class="db-quick" aria-labelledby="db-quick-title">
-    <div class="db-section-title">
-      <div>
-        <span class="db-eyebrow">Shortcuts</span>
-        <h2 id="db-quick-title">Quick Links</h2>
-        <p>Everyday survey administration tasks.</p>
-      </div>
-    </div>
+  return `<section class="db-quick" aria-label="အမြန် လုပ်ဆောင်ချက်များ">
     <div class="db-quick-grid">
       ${quickLinkCard({
         tone: "blue",
         icon: ICONS.upload,
-        title: "Excel Import",
-        copy: "Upload a question workbook",
+        title: "Excel တင်သွင်းရန်",
+        copy: "မေးခွန်းဖိုင် တင်သွင်းပါ",
         href: "/dashboard/forms?import=1",
       })}
       ${quickLinkCard({
         tone: "green",
         icon: ICONS.reports,
-        title: "View Reports",
-        copy: "Review survey activity",
+        title: "အစီရင်ခံစာများ ကြည့်ရန်",
+        copy: "စစ်တမ်း လုပ်ဆောင်ချက်များကို စစ်ဆေးပါ",
         href: "/dashboard/reports",
       })}
       ${quickLinkCard({
         tone: "purple",
         icon: ICONS.clipboard,
-        title: "Manage Survey",
-        copy: "Open survey periods",
+        title: "စစ်တမ်း စီမံရန်",
+        copy: "စစ်တမ်းကာလများကို ဖွင့်ပါ",
         href: "/dashboard/forms",
-      })}
-      ${quickLinkCard({
-        tone: "amber",
-        icon: ICONS.book,
-        title: "User Guide",
-        copy: "How the workspace fits together",
-        help: "guide",
       })}
       ${quickLinkCard({
         tone: "teal",
         icon: ICONS.download,
-        title: "Download Template",
-        copy: "Get the Excel import layout",
+        title: "နမူနာဖိုင် ဒေါင်းလုဒ်",
+        copy: "Excel တင်သွင်းမှု နမူနာကို ရယူပါ",
         href: TEMPLATE_URL,
         download: true,
       })}
       ${quickLinkCard({
         tone: "rose",
         icon: ICONS.support,
-        title: "Get Support",
-        copy: "Prepare an issue for your administrator",
+        title: "အကူအညီ ရယူရန်",
+        copy: "စီမံခန့်ခွဲသူထံ ပြဿနာ တင်ပြရန် ပြင်ဆင်ပါ",
         help: "support",
       })}
     </div>
@@ -403,77 +339,20 @@ function quickLinksMarkup() {
 function renderDashboard(data) {
   charts = { ministry: data.ministry, university: data.university };
   setHeading();
-  renderActions(data);
+  renderActions();
   document.querySelector("#content").innerHTML = `<div class="db-dashboard">
     ${summaryMarkup(data)}
     <div class="db-chart-stack">
-      ${chartCard("ministry", data.ministry, data.selected_period)}
-      ${chartCard("university", data.university, data.selected_period)}
+      ${chartCard("ministry", data.ministry)}
+      ${chartCard("university", data.university)}
     </div>
     ${quickLinksMarkup()}
   </div>`;
 
-  document.querySelectorAll("[data-section-filter]").forEach((select) => {
-    select.addEventListener("change", () =>
-      filterChart(select.dataset.sectionFilter, select.value),
-    );
-  });
   document.querySelectorAll("[data-help]").forEach((button) => {
     button.addEventListener("click", () => openHelp(button.dataset.help));
   });
   hideTooltip();
-}
-
-function filterChart(side, sectionKey) {
-  const graph = charts[side];
-  if (!graph) return;
-  const questions =
-    sectionKey === "all"
-      ? graph.questions
-      : graph.questions.filter(
-          (question) => question.section_key === sectionKey,
-        );
-  const answered = questions.reduce(
-    (total, question) => total + question.answered,
-    0,
-  );
-  const expected = questions.reduce(
-    (total, question) => total + question.eligible,
-    0,
-  );
-  const rate = expected
-    ? Math.round((answered * 1000) / expected) / 10
-    : null;
-
-  document.querySelector(`[data-chart-body="${side}"]`).innerHTML =
-    chartMarkup(questions, graph);
-  document.querySelector(`[data-chart-rate="${side}"]`).textContent =
-    rateText(rate);
-  document.querySelector(`[data-chart-count="${side}"]`).textContent =
-    number(questions.length);
-  document.querySelector(`[data-chart-answered="${side}"]`).textContent =
-    number(answered);
-  document.querySelector(`[data-chart-expected="${side}"]`).textContent =
-    number(expected);
-  hideTooltip();
-}
-
-async function loadPeriod(yearId) {
-  const content = document.querySelector("#content");
-  const select = document.querySelector("#db-period-select");
-  if (select) select.disabled = true;
-  content.setAttribute("aria-busy", "true");
-  try {
-    const query = yearId ? `?year_id=${encodeURIComponent(yearId)}` : "";
-    const data = await api(`/dashboard${query}`);
-    renderDashboard(data);
-    document.querySelector("#db-period-select")?.focus();
-  } catch (error) {
-    toast(error.message);
-    if (select) select.disabled = false;
-  } finally {
-    content.removeAttribute("aria-busy");
-  }
 }
 
 export async function loadDashboardPage() {
@@ -491,40 +370,22 @@ export async function loadDashboardPage() {
 }
 
 function openHelp(kind) {
-  if (kind === "guide") {
-    modal(
-      "User Guide",
-      `<div class="db-help">
-        <p class="db-help__lead">This dashboard uses the live DEDC survey database. Choose a period to compare the Ministry and University question response rates for that published survey period.</p>
-        <ol class="db-help__steps">
-          <li><strong>Pick a survey period.</strong><span>The period filter near the page title updates the overall response rate and both charts. Organization counts stay constant.</span></li>
-          <li><strong>Filter each chart.</strong><span>Use the section dropdown inside a chart to inspect one question title at a time. Hover or focus a bar for the full question and counts.</span></li>
-          <li><strong>Import or manage questions.</strong><span>Open Excel Import to upload a workbook, or Manage Survey to create a period and publish its questions.</span></li>
-          <li><strong>Review reports.</strong><span>Use Reports for organization rosters, submitted answers and detailed question response rates.</span></li>
-        </ol>
-        <div class="db-help__actions">
-          <a class="button primary" href="/dashboard/forms?import=1">Open Excel Import</a>
-          <a class="button" href="/dashboard/reports">Open Reports</a>
-        </div>
-      </div>`,
-    );
-    return;
-  }
+  if (kind !== "support") return;
   modal(
-    "Get Support",
+    "အကူအညီ ရယူရန်",
     `<div class="db-help">
-      <p class="db-help__lead">Support is provided by your DEDC system administrator and the University of Computer Studies Taungoo team.</p>
+      <p class="db-help__lead">အကူအညီကို သင့် DEDC စနစ် စီမံခန့်ခွဲသူနှင့် University of Computer Studies Taungoo အဖွဲ့မှ ပံ့ပိုးပေးပါသည်။</p>
       <div class="db-help__note">
-        <strong>Before you ask for help, collect:</strong>
+        <strong>အကူအညီ မတောင်းမီ စုဆောင်းထားသင့်သည်များ:</strong>
         <ul>
-          <li>The survey period and the Ministry or University section involved.</li>
-          <li>The Excel file name, row number or error message for import problems.</li>
-          <li>The organization name if a response or report looks incorrect.</li>
+          <li>ဆက်စပ်နေသော စစ်တမ်းကာလနှင့် ဝန်ကြီးဌာန သို့မဟုတ် တက္ကသိုလ် အပိုင်း။</li>
+          <li>တင်သွင်းမှု ပြဿနာများအတွက် Excel ဖိုင်အမည်၊ အတန်းနံပါတ် သို့မဟုတ် အမှားစာတို။</li>
+          <li>အဖြေ သို့မဟုတ် အစီရင်ခံစာ မှားယွင်းနေသည်ဟု ထင်ပါက အဖွဲ့အစည်းအမည်။</li>
         </ul>
       </div>
-      <p class="db-help__lead">Send these details to your DEDC administrator through your usual support channel. No support details are stored by this dialog.</p>
+      <p class="db-help__lead">ဤအချက်အလက်များကို သင့် DEDC စီမံခန့်ခွဲသူထံ သင့်အသုံးပြုနေကျ ဆက်သွယ်နည်းဖြင့် ပေးပို့ပါ။ ဤဝင်းဒိုးသည် အကူအညီဆိုင်ရာ အချက်အလက်များကို သိမ်းဆည်းမထားပါ။</p>
       <div class="db-help__actions">
-        <a class="button" href="/dashboard/settings">Open Settings</a>
+        <a class="button" href="/dashboard/settings">ဆက်တင်များ ဖွင့်ပါ</a>
       </div>
     </div>`,
   );
@@ -545,17 +406,17 @@ function hideTooltip() {
 
 function showTooltip(bar) {
   const node = tooltipNode();
-  const question = bar.dataset.question || "Untitled question";
-  const section = bar.dataset.section || "Other questions";
+  const question = bar.dataset.question || "ခေါင်းစဉ်မရှိ မေးခွန်း";
+  const section = bar.dataset.section || "အခြား မေးခွန်းများ";
   const answered = bar.dataset.answered;
   const eligible = bar.dataset.eligible;
   node.innerHTML = `<span class="db-tooltip__section">${e(
     section,
   )}</span><strong>${e(question)}</strong>
     <dl>
-      <div><dt>Answered</dt><dd>${number(answered)}</dd></div>
-      <div><dt>Eligible</dt><dd>${number(eligible)}</dd></div>
-      <div><dt>Rate</dt><dd>${rateText(bar.dataset.rate)}</dd></div>
+      <div><dt>ဖြေဆိုပြီး</dt><dd>${number(answered)}</dd></div>
+      <div><dt>စုစုပေါင်း</dt><dd>${number(eligible)}</dd></div>
+      <div><dt>နှုန်း</dt><dd>${rateText(bar.dataset.rate)}</dd></div>
     </dl>`;
   node.hidden = false;
 

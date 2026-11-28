@@ -46,6 +46,11 @@
         {% endif %}
       </p>
     </div>
+    {% elif submitted_answered_count > 0 %}
+    <div class="uni-alert uni-alert--warning" role="status">
+      <span class="uni-alert__icon" aria-hidden="true">!</span>
+      <p>ဤတက္ကသိုလ်အတွက် ဤနှစ်၏ စစ်တမ်းကို ဖြေဆိုပြီးဖြစ်ပါသည်။</p>
+    </div>
     {% endif %}
 
     <noscript>
@@ -103,7 +108,7 @@
     </section>
 
     <div class="uni-survey-layout">
-      <form class="uni-form" method="post" action="/surveys/university/{{ year.yID }}" data-public-survey novalidate>
+      <form class="uni-form" method="post" action="/surveys/university/{{ year.yID }}" data-public-survey data-draft-url="/surveys/university/{{ year.yID }}/draft" data-draft-token="{{ draft_token }}" novalidate>
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
         <section class="uni-overview" data-overview>
@@ -252,6 +257,7 @@
               </ol>
             </aside>
 
+            {% if submitted_answered_count == 0 %}
             <div class="uni-answer-main">
               <div class="uni-stage-bar">
                 <button type="button" class="uni-button uni-button--ghost uni-button--compact" data-close-stage>
@@ -458,6 +464,7 @@
                       <span class="uni-submit-dock__fill" data-submit-fill style="width: {{ percent }}%"></span>
                     </span>
                     <span class="uni-submit-dock__remaining" data-submit-remaining>{{ remaining_count }} ခု ကျန်ရှိ</span>
+                    <span class="uni-submit-dock__remaining" data-draft-status aria-live="polite" hidden></span>
                   </div>
                   <button class="uni-button uni-button--primary uni-submit-dock__action" type="submit">
                     <svg
@@ -478,6 +485,7 @@
                 </div>
               </div>
             </div>
+            {% endif %}
           </div>
         </section>
 
@@ -503,5 +511,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script defer src="/static/js/public-survey.js?v=20261115-answer3"></script>
+<script defer src="/static/js/public-survey.js?v=20261128-draft3"></script>
 {% endblock %}

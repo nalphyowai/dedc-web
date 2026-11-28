@@ -11,14 +11,17 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     MetaData,
     SmallInteger,
     String,
     Table,
     Text,
+    UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects import mysql
 
 metadata = MetaData()
 
@@ -76,4 +79,33 @@ unisurvey = Table(
     Column("remark", Text),
     Column("submittedAt", DateTime, nullable=False, server_default=func.current_timestamp()),
     Column("updatedAt", DateTime),
+)
+
+survey_draft = Table(
+    "survey_draft",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("draft_token", String(64), nullable=False),
+    Column("survey_type", String(20), nullable=False),
+    Column("year_id", Integer, nullable=False),
+    Column("org_id", Integer, nullable=False),
+    Column(
+        "answers_json",
+        Text().with_variant(mysql.LONGTEXT, "mysql"),
+        nullable=False,
+        server_default="{}",
+    ),
+    Column("status", String(20), nullable=False, server_default="active"),
+    Column("created_at", DateTime, nullable=False, server_default=func.current_timestamp()),
+    Column(
+        "updated_at",
+        DateTime,
+        nullable=False,
+        server_default=func.current_timestamp(),
+        onupdate=func.current_timestamp(),
+    ),
+    Column("submitted_at", DateTime),
+    UniqueConstraint("survey_type", "year_id", "org_id", name="uq_survey_draft_org"),
+    Index("ix_survey_draft_lookup", "survey_type", "year_id", "org_id", "status"),
+    Index("ix_survey_draft_updated_at", "updated_at"),
 )

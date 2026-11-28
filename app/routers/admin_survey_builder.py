@@ -767,6 +767,9 @@ def create_year_question_group(
     """Add a new question title with its questions to an existing survey year."""
     try:
         result = crud.create_year_question_group(db, org_type, year_id, data)
+    except ValueError as error:
+        db.native.rollback()
+        raise HTTPException(409, str(error)) from error
     except Exception:
         db.native.rollback()
         raise
@@ -825,7 +828,12 @@ def delete_year_question_group(
     admin: AdminIdentity = Depends(require_admin),
 ):
     """Delete a question title's questions for one year, then the title when orphaned."""
-    if not crud.delete_year_question_group(db, org_type, year_id, qTID):
+    try:
+        deleted = crud.delete_year_question_group(db, org_type, year_id, qTID)
+    except ValueError as error:
+        db.native.rollback()
+        raise HTTPException(409, str(error)) from error
+    if not deleted:
         db.native.rollback()
         raise HTTPException(404, "Question title not found for this year")
     db.commit()

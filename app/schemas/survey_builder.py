@@ -151,6 +151,7 @@ class SurveyFormVirtual(BaseModel):
     month_from: Optional[int] = None  # Start month
     month_to: Optional[int] = None    # End month
     question_title_count: int = 0    # Number of question titles
+    has_answers: bool = False        # True when submitted answers exist for this year/org
 
 
 class ExcelImportPreview(BaseModel):
@@ -256,6 +257,7 @@ class YearQuestionGroupsOutput(BaseModel):
     year_id: int
     org_type: OrgType
     groups: list[QuestionGroupOutput]
+    has_answers: bool = False
 
 
 class SurveyListParams(BaseModel):

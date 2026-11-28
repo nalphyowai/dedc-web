@@ -1,7 +1,7 @@
 import { reportingYears } from "./period.js";
 import { api } from "./api.js";
 import { openQuestionImport } from "./question-import.js?v=20261115-import4";
-import { loadDashboardPage } from "./dashboard.js?v=20261117-dashboard8";
+import { loadDashboardPage } from "./dashboard.js?v=20261128-myanmar4";
 const arrowIcon = '<svg class="inline-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17 17 5M8 5h9v9"/></svg>';
 const closeIcon = '<svg class="inline-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>';
 import {
@@ -528,7 +528,7 @@ async function editSurveyYear(form) {
     toast(error.message);
     return;
   }
-  surveyEdit = { form, groups: data.groups || [] };
+  surveyEdit = { form, groups: data.groups || [], has_answers: !!data.has_answers };
   const dialog = modal("မေးခွန်း ခေါင်းစဉ်များ ပြင်ဆင်ရန်", "");
   dialog.dataset.variant = "survey-edit";
   renderSurveyGroupsList(dialog);
@@ -774,9 +774,12 @@ function renderSurveyPeriodEditor(dialog, form, returnToGroups = false) {
 }
 
 function renderSurveyGroupsList(dialog) {
-  const { form, groups } = surveyEdit;
+  const { form, groups, has_answers } = surveyEdit;
+  const locked = !!has_answers;
   dialog.dataset.variant = "survey-edit";
-  document.querySelector("#dialog-title").textContent = "မေးခွန်း ခေါင်းစဉ်များ ပြင်ဆင်ရန်";
+  document.querySelector("#dialog-title").textContent = locked
+    ? "မေးခွန်း ခေါင်းစဉ်များ ကြည့်ရှုရန်"
+    : "မေးခွန်း ခေါင်းစဉ်များ ပြင်ဆင်ရန်";
   const content = dialog.querySelector("#dialog-content");
   const rows = groups
     .map((group, index) => {
@@ -790,8 +793,10 @@ function renderSurveyGroupsList(dialog) {
         ${group.qTID == null
           ? ""
           : `<div class="survey-edit-group__actions">
-          <button class="button small" type="button" data-edit-group="${group.qTID}">ပြင်ဆင်ရန်</button>
-          <button class="button small danger" type="button" data-delete-group="${group.qTID}">ဖျက်ရန်</button>
+          ${locked
+            ? `<button class="button small" type="button" data-view-group="${group.qTID}">ကြည့်ရန်</button>`
+            : `<button class="button small" type="button" data-edit-group="${group.qTID}">ပြင်ဆင်ရန်</button>
+          <button class="button small danger" type="button" data-delete-group="${group.qTID}">ဖျက်ရန်</button>`}
         </div>`}
       </li>`;
     })
@@ -802,49 +807,61 @@ function renderSurveyGroupsList(dialog) {
         <span>အမျိုးအစား <strong>${e(surveyOrgLabel(form.org_type))}</strong></span>
         <span>ခုနှစ် <strong>${e(formatYearRange(form))}</strong></span>
       </div>
+      ${locked ? `<div class="notice error" role="status">ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။</div>` : ""}
       <div class="survey-edit-toolbar">
-        <button class="button small" type="button" data-add-group>${SURVEY_ICONS.plus}<span>ခေါင်းစဉ် အသစ် ထည့်ရန်</span></button>
+        ${locked ? "" : `<button class="button small" type="button" data-add-group>${SURVEY_ICONS.plus}<span>ခေါင်းစဉ် အသစ် ထည့်ရန်</span></button>`}
         <button class="button small" type="button" data-edit-period-inline>${SURVEY_ICONS.period}<span>ကာလ ပြင်ဆင်ရန်</span></button>
       </div>
       ${groups.length
-        ? `<p class="dialog-intro">မေးခွန်း ခေါင်းစဉ်ကို ရွေးပါ။</p>
+        ? `<p class="dialog-intro">${locked ? "မေးခွန်း ခေါင်းစဉ်များကို ကြည့်ရှုနိုင်ပါသည်။" : "မေးခွန်း ခေါင်းစဉ်ကို ရွေးပါ။"}</p>
       <ul class="survey-edit-list">${rows}</ul>`
-        : `<p class="dialog-intro">ဤစစ်တမ်းတွင် မေးခွန်း များ မရှိသေးပါ။ ခေါင်းစဉ် အသစ် ထည့်ရန် နှိပ်ပါ။</p>`}
+        : `<p class="dialog-intro">${locked ? "ဤစစ်တမ်းတွင် မေးခွန်း များ မရှိသေးပါ။" : "ဤစစ်တမ်းတွင် မေးခွန်း များ မရှိသေးပါ။ ခေါင်းစဉ် အသစ် ထည့်ရန် နှိပ်ပါ။"}</p>`}
     </div>`;
-  content.querySelector("[data-add-group]").onclick = () =>
-    renderSurveyGroupCreator(dialog);
+  content.querySelector("[data-add-group]")?.addEventListener("click", () =>
+    renderSurveyGroupCreator(dialog));
   content.querySelector("[data-edit-period-inline]").onclick = () => {
     dialog.dataset.variant = "survey-wizard";
     renderSurveyPeriodEditor(dialog, form, true);
   };
-  content.querySelectorAll("[data-edit-group]").forEach(
+  content.querySelectorAll("[data-edit-group], [data-view-group]").forEach(
     (button) =>
       (button.onclick = () => {
-        const group = groups.find((g) => String(g.qTID) === button.dataset.editGroup);
+        const group = groups.find(
+          (g) => String(g.qTID) === (button.dataset.editGroup || button.dataset.viewGroup),
+        );
         if (group) renderSurveyGroupEditor(dialog, group);
       }),
   );
   content.querySelectorAll("[data-delete-group]").forEach(
     (button) =>
       (button.onclick = () => {
+        if (locked) {
+          toast("ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် ဖျက်၍ မရပါ။");
+          return;
+        }
         const group = groups.find((g) => String(g.qTID) === button.dataset.deleteGroup);
         if (group) renderSurveyGroupDelete(dialog, group);
       }),
   );
 }
 
-function surveyEditQuestionTemplate(index, question) {
+function surveyEditQuestionTemplate(index, question, locked = false) {
   const idAttr = question ? ` data-question-id="${question.id}"` : "";
   const value = question ? e(question.detail) : "";
   return `<div class="survey-question-row" data-edit-question${idAttr}>
     <span class="survey-question-num" aria-hidden="true">${index + 1}</span>
-    <textarea data-question required maxlength="10000" rows="2" placeholder="မေးခွန်း စာသား ထည့်ပါ" aria-label="${QUESTION_LABEL} ${index + 1}">${value}</textarea>
-    <button class="icon-button" type="button" data-remove-question aria-label="မေးခွန်း ဖယ်ရှားရန်" title="မေးခွန်း ဖယ်ရှားရန်">${closeIcon}</button>
+    <textarea data-question required maxlength="10000" rows="2" placeholder="မေးခွန်း စာသား ထည့်ပါ" aria-label="${QUESTION_LABEL} ${index + 1}" ${locked ? "readonly" : ""}>${value}</textarea>
+    ${locked ? "" : `<button class="icon-button" type="button" data-remove-question aria-label="မေးခွန်း ဖယ်ရှားရန်" title="မေးခွန်း ဖယ်ရှားရန်">${closeIcon}</button>`}
   </div>`;
 }
 
 function renderSurveyGroupCreator(dialog) {
   const { form } = surveyEdit;
+  if (surveyEdit.has_answers) {
+    toast("ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်၍ မရပါ။");
+    renderSurveyGroupsList(dialog);
+    return;
+  }
   document.querySelector("#dialog-title").textContent = "ခေါင်းစဉ် အသစ် ထည့်ရန်";
   const content = dialog.querySelector("#dialog-content");
   content.innerHTML = `
@@ -934,7 +951,8 @@ function renderSurveyGroupCreator(dialog) {
 
 function renderSurveyGroupEditor(dialog, group) {
   const { form } = surveyEdit;
-  document.querySelector("#dialog-title").textContent = "ခေါင်းစဉ် ပြင်ဆင်ရန်";
+  const locked = !!surveyEdit.has_answers;
+  document.querySelector("#dialog-title").textContent = locked ? "ခေါင်းစဉ် ကြည့်ရှုရန်" : "ခေါင်းစဉ် ပြင်ဆင်ရန်";
   const content = dialog.querySelector("#dialog-content");
   content.innerHTML = `
     <form id="survey-edit-form" class="survey-wizard" novalidate>
@@ -942,16 +960,17 @@ function renderSurveyGroupEditor(dialog, group) {
         <span>အမျိုးအစား <strong>${e(surveyOrgLabel(form.org_type))}</strong></span>
         <span>ခုနှစ် <strong>${e(formatYearRange(form))}</strong></span>
       </div>
-      <label class="wizard-field"><span>ခေါင်းစဉ်</span><input type="text" data-edit-title required maxlength="10000" value="${e(group.qTDetail || "")}"></label>
+      ${locked ? `<div class="notice error" role="status">ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။</div>` : ""}
+      <label class="wizard-field"><span>ခေါင်းစဉ်</span><input type="text" data-edit-title required maxlength="10000" value="${e(group.qTDetail || "")}" ${locked ? "readonly" : ""}></label>
       <div class="survey-group-questions" data-edit-questions>
-        ${group.questions.map((question, index) => surveyEditQuestionTemplate(index, question)).join("")}
+        ${group.questions.map((question, index) => surveyEditQuestionTemplate(index, question, locked)).join("")}
       </div>
-      <div class="survey-group-actions">
+      ${locked ? "" : `<div class="survey-group-actions">
         <button class="button small" type="button" data-add-question>+ မေးခွန်း ထပ်ထည့်ရန်</button>
-      </div>
+      </div>`}
       <div class="survey-wizard-actions">
         <button class="button" type="button" data-back>နောက်သို့</button>
-        <div class="right"><button class="button primary" type="submit">သိမ်းဆည်းရန်</button></div>
+        <div class="right">${locked ? "" : `<button class="button primary" type="submit">သိမ်းဆည်းရန်</button>`}</div>
       </div>
     </form>`;
   const editForm = content.querySelector("#survey-edit-form");
@@ -967,54 +986,63 @@ function renderSurveyGroupEditor(dialog, group) {
   const bindRow = (row) => {
     const field = row.querySelector("[data-question]");
     field.oninput = () => field.setCustomValidity("");
-    row.querySelector("[data-remove-question]").onclick = () => {
+    row.querySelector("[data-remove-question]")?.addEventListener("click", () => {
+      if (locked) return;
       if (list.querySelectorAll("[data-edit-question]").length === 1) {
         toast("အနည်းဆုံး မေးခွန်း တစ်ခု လိုအပ်ပါသည်။");
         return;
       }
       row.remove();
       renumberQuestions();
-    };
+    });
   };
   list.querySelectorAll("[data-edit-question]").forEach(bindRow);
-  content.querySelector("[data-add-question]").onclick = () => {
-    list.insertAdjacentHTML("beforeend", surveyEditQuestionTemplate(list.children.length, null));
+  content.querySelector("[data-add-question]")?.addEventListener("click", () => {
+    if (locked) return;
+    list.insertAdjacentHTML("beforeend", surveyEditQuestionTemplate(list.children.length, null, false));
     const row = list.lastElementChild;
     bindRow(row);
     renumberQuestions();
     row.querySelector("[data-question]").focus();
-  };
+  });
   content.querySelector("[data-back]").onclick = () => renderSurveyGroupsList(dialog);
-  editForm.onsubmit = (event) => {
-    event.preventDefault();
-    if (!editForm.reportValidity()) return;
-    const title = titleInput.value.trim();
-    const questions = [...list.querySelectorAll("[data-edit-question]")].map((row) => {
-      const item = { detail: row.querySelector("[data-question]").value.trim() };
-      if (row.dataset.questionId) item.id = Number(row.dataset.questionId);
-      return item;
-    });
-    const submitButton = event.submitter || editForm.querySelector('button[type="submit"]');
-    busy(submitButton, async () => {
-      try {
-        const updated = await api(
-          `/survey/builder/groups/${form.org_type}/${form.year_id}/${group.qTID}`,
-          { method: "PUT", body: { title, questions } },
-        );
-        group.qTID = updated.qTID;
-        group.qTDetail = updated.qTDetail;
-        group.questions = updated.questions;
-        toast("ခေါင်းစဉ်နှင့် မေးခွန်းများ သိမ်းဆည်းပြီးပါပြီ။");
-        renderSurveyGroupsList(dialog);
-      } catch (error) {
-        errorMessage(error);
-      }
-    });
-  };
+  if (!locked) {
+    editForm.onsubmit = (event) => {
+      event.preventDefault();
+      if (!editForm.reportValidity()) return;
+      const title = titleInput.value.trim();
+      const questions = [...list.querySelectorAll("[data-edit-question]")].map((row) => {
+        const item = { detail: row.querySelector("[data-question]").value.trim() };
+        if (row.dataset.questionId) item.id = Number(row.dataset.questionId);
+        return item;
+      });
+      const submitButton = event.submitter || editForm.querySelector('button[type="submit"]');
+      busy(submitButton, async () => {
+        try {
+          const updated = await api(
+            `/survey/builder/groups/${form.org_type}/${form.year_id}/${group.qTID}`,
+            { method: "PUT", body: { title, questions } },
+          );
+          group.qTID = updated.qTID;
+          group.qTDetail = updated.qTDetail;
+          group.questions = updated.questions;
+          toast("ခေါင်းစဉ်နှင့် မေးခွန်းများ သိမ်းဆည်းပြီးပါပြီ။");
+          renderSurveyGroupsList(dialog);
+        } catch (error) {
+          errorMessage(error);
+        }
+      });
+    };
+  }
 }
 
 function renderSurveyGroupDelete(dialog, group) {
   const { form } = surveyEdit;
+  if (surveyEdit.has_answers) {
+    toast("ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် ဖျက်၍ မရပါ။");
+    renderSurveyGroupsList(dialog);
+    return;
+  }
   document.querySelector("#dialog-title").textContent = "ခေါင်းစဉ်ကို ဖျက်မလား။";
   const content = dialog.querySelector("#dialog-content");
   content.innerHTML = `
@@ -1324,8 +1352,8 @@ function surveyRow(form) {
       <div class="sf-actions">
         <button type="button" class="icon-button" data-detail-year="${form.year_id}" data-org-type="${e(form.org_type)}" title="အသေးစိတ် ကြည့်ရန်" aria-label="${e(yearRange)} — အသေးစိတ် ကြည့်ရန်">${SURVEY_ICONS.eye}</button>
         <button type="button" class="icon-button" data-edit-period="${form.year_id}" data-org-type="${e(form.org_type)}" title="စစ်တမ်းကာလ ပြင်ဆင်ရန်" aria-label="${e(yearRange)} — စစ်တမ်းကာလ ပြင်ဆင်ရန်">${SURVEY_ICONS.period}</button>
-        <button type="button" class="icon-button" data-edit-year="${form.year_id}" data-org-type="${e(form.org_type)}" title="မေးခွန်း ခေါင်းစဉ်များ ပြင်ဆင်ရန်" aria-label="${e(yearRange)} — မေးခွန်း ခေါင်းစဉ်များ ပြင်ဆင်ရန်">${SURVEY_ICONS.edit}</button>
-        <button type="button" class="icon-button danger" data-delete-year="${form.year_id}" data-org-type="${e(form.org_type)}" title="ဖျက်ရန်" aria-label="${e(yearRange)} — ဖျက်ရန်">${SURVEY_ICONS.trash}</button>
+        <button type="button" class="icon-button" data-edit-year="${form.year_id}" data-org-type="${e(form.org_type)}" title="${form.has_answers ? "အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်၍ မရပါ" : "မေးခွန်း ခေါင်းစဉ်များ ပြင်ဆင်ရန်"}" aria-label="${e(yearRange)} — ${form.has_answers ? "မေးခွန်းများ ပြင်ဆင်၍ မရပါ" : "မေးခွန်း ခေါင်းစဉ်များ ပြင်ဆင်ရန်"}" ${form.has_answers ? "disabled" : ""}>${SURVEY_ICONS.edit}</button>
+        <button type="button" class="icon-button danger" data-delete-year="${form.year_id}" data-org-type="${e(form.org_type)}" title="${form.has_answers ? "အဖြေများ ရှိနေသောကြောင့် ဖျက်၍ မရပါ" : "ဖျက်ရန်"}" aria-label="${e(yearRange)} — ${form.has_answers ? "ဖျက်၍ မရပါ" : "ဖျက်ရန်"}" ${form.has_answers ? "disabled" : ""}>${SURVEY_ICONS.trash}</button>
       </div>
     </td>
   </tr>`;
@@ -1558,10 +1586,14 @@ async function formsPage() {
   // Row actions
   document.querySelectorAll("[data-edit-year]").forEach(
     (button) =>
-      (button.onclick = () =>
-        editSurveyYear(
-          findSurvey(button.dataset.editYear, button.dataset.orgType),
-        )),
+      (button.onclick = () => {
+        const form = findSurvey(button.dataset.editYear, button.dataset.orgType);
+        if (form?.has_answers) {
+          toast("ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်၍ မရပါ။");
+          return;
+        }
+        editSurveyYear(form);
+      }),
   );
   document.querySelectorAll("[data-edit-period]").forEach(
     (button) =>
@@ -1579,11 +1611,14 @@ async function formsPage() {
   );
   document.querySelectorAll("[data-delete-year]").forEach(
     (button) =>
-      (button.onclick = () =>
-        deleteSurveyYear(
-          findSurvey(button.dataset.deleteYear, button.dataset.orgType),
-          button,
-        )),
+      (button.onclick = () => {
+        const form = findSurvey(button.dataset.deleteYear, button.dataset.orgType);
+        if (form?.has_answers) {
+          toast("ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် ဖျက်၍ မရပါ။");
+          return;
+        }
+        deleteSurveyYear(form, button);
+      }),
   );
 }
 
@@ -3021,7 +3056,7 @@ async function load() {
 }
 
 const workspacePages = {
-  "/dashboard": ["overview", "DEDC Survey Dashboard"],
+  "/dashboard": ["overview", "စစ်တမ်း ထိန်းချုပ်မှုမျက်နှာပြင်"],
   "/dashboard/forms": ["forms", "စစ်တမ်းများ"],
   "/dashboard/departments": ["departments", "တက္ကသိုလ်များ"],
   "/dashboard/ministries": ["ministries", "ဝန်ကြီးဌာနများ"],

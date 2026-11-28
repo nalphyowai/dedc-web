@@ -212,6 +212,7 @@ def _empty_graph(eligible=0):
         "overall_rate": None,
         "sections": [],
         "questions": [],
+        "period": None,
     }
 
 
@@ -265,27 +266,64 @@ def dashboard_data(db, year_id=None):
     )
     periods = _active_periods(connection)
 
-    selected = None
-    if year_id is not None:
-        selected = next(
-            (period for period in periods if period["year_id"] == int(year_id)),
-            None,
+    university_year_ids = {
+        row["yID"]
+        for row in connection.execute(
+            select(university_schema.uniquestion.c.yID).distinct()
         )
-    if selected is None and periods:
-        selected = periods[0]
+        .mappings()
+        .all()
+    }
+    ministry_year_ids = {
+        row["yID"]
+        for row in connection.execute(
+            select(ministry_schema.ministryquestion.c.yID).distinct()
+        )
+        .mappings()
+        .all()
+    }
 
-    university_graph = _empty_graph(universities)
-    ministry_graph = _empty_graph(ministries)
-    if selected:
-        selected_id = selected["year_id"]
-        university_graph = _graph(
-            _university_questions(connection, selected_id),
-            int(universities),
-        )
-        ministry_graph = _graph(
-            _ministry_questions(connection, selected_id),
-            int(ministries),
-        )
+    def _year_items(question_year_ids, question_loader, eligible):
+        items = []
+        # periods are newest-first; chart reads better oldest-first
+        for period in reversed(periods):
+            if period["year_id"] not in question_year_ids:
+                continue
+            graph = _graph(question_loader(connection, period["year_id"]), int(eligible))
+            items.append(
+                {
+                    "year_id": period["year_id"],
+                    "label": period["label"],
+                    "year_from": period["year_from"],
+                    "year_to": period["year_to"],
+                    "question_count": graph["question_count"],
+                    "answered_total": graph["answered_total"],
+                    "expected_total": graph["expected_total"],
+                    "overall_rate": graph["overall_rate"],
+                }
+            )
+        latest = items[-1] if items else None
+        return {
+            "eligible_organizations": int(eligible),
+            "years": items,
+            "question_count": latest["question_count"] if latest else 0,
+            "answered_total": latest["answered_total"] if latest else 0,
+            "expected_total": latest["expected_total"] if latest else 0,
+            "overall_rate": latest["overall_rate"] if latest else None,
+            "period": latest and {
+                "year_id": latest["year_id"],
+                "year_from": latest["year_from"],
+                "year_to": latest["year_to"],
+                "label": latest["label"],
+            },
+        }
+
+    university_graph = _year_items(
+        university_year_ids, _university_questions, universities
+    )
+    ministry_graph = _year_items(
+        ministry_year_ids, _ministry_questions, ministries
+    )
 
     selected_answered = (
         university_graph["answered_total"] + ministry_graph["answered_total"]
@@ -308,8 +346,8 @@ def dashboard_data(db, year_id=None):
             ),
         },
         "periods": periods,
-        "selected_year_id": selected["year_id"] if selected else None,
-        "selected_period": selected,
+        "selected_year_id": None,
+        "selected_period": None,
         "university": university_graph,
         "ministry": ministry_graph,
     }

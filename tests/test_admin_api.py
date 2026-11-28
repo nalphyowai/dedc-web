@@ -370,16 +370,13 @@ class AdminApiTests(PortalFixture):
             {"revision": saved["revision"]},
         )
         self.cookies.clear()
-        _, _, body = await self.request("/survey/login")
-        import re
+        with self.sessions() as db:
+            from app.crud.admin_session import create_session
 
-        token = re.search(r'name="csrf_token" value="([^"]+)"', body).group(1)
-        status, _, _ = await self.request(
-            "/survey/login",
-            "POST",
-            {"csrf_token": token, "username": "member", "password": self.password},
-        )
-        self.assertEqual(status, 303)
+            member = db.query(User).filter(User.username == "member").first()
+            session_token = create_session(db, member.id)
+            db.commit()
+        self.cookies[COOKIE_NAME] = session_token
         status, _, _ = await self.request("/api/admin/session")
         self.assertEqual(status, 403)
         status, _, _ = await self.request("/survey")
@@ -485,13 +482,14 @@ class AdminApiTests(PortalFixture):
         self.assertEqual(listing["total"], 2)
 
     async def test_respondent_cannot_manage_organizations_or_bulk_delete(self):
-        import re
-        _, _, body = await self.request("/survey/login")
-        token = re.search(r'name="csrf_token" value="([^"]+)"', body).group(1)
-        status, _, _ = await self.request("/survey/login", "POST", {
-            "csrf_token": token, "username": "member", "password": self.password,
-        })
-        self.assertEqual(status, 303)
+        self.cookies.clear()
+        with self.sessions() as db:
+            from app.crud.admin_session import create_session
+
+            member = db.query(User).filter(User.username == "member").first()
+            session_token = create_session(db, member.id)
+            db.commit()
+        self.cookies[COOKIE_NAME] = session_token
         for path, method, data in (
             ("/ministries", "GET", None), ("/universities", "GET", None),
             ("/ministries", "POST", {"name": "Forbidden"}),

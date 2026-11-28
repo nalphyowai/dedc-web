@@ -697,11 +697,11 @@ dialog[data-variant='export-questions'] { width: min(520px,calc(100vw - 32px)); 
   .filters select { min-width: 0; }
   .pagination { padding: 16px; gap: 10px; flex-wrap: wrap; }
   .directory-summary, .user-summary { gap: 16px; padding: 16px; flex-wrap: wrap; }
-  body[data-page='reports'] #content { display: flex; flex-direction: column; gap: 24px; }
-  body[data-page='reports'] #content > * { margin: 0; }
-  body[data-page='reports'] .stats { order: 1; }
-  body[data-page='reports'] .report-results { order: 2; }
-  body[data-page='reports'] .report-insights { order: 3; }
+  body[data-page='reports'] #content, body[data-page='ministry_reports'] #content { display: flex; flex-direction: column; gap: 24px; }
+  body[data-page='reports'] #content > *, body[data-page='ministry_reports'] #content > * { margin: 0; }
+  body[data-page='reports'] .stats, body[data-page='ministry_reports'] .stats { order: 1; }
+  body[data-page='reports'] .report-results, body[data-page='ministry_reports'] .report-results { order: 2; }
+  body[data-page='reports'] .report-insights, body[data-page='ministry_reports'] .report-insights { order: 3; }
   .form-grid, .advanced-filters { grid-template-columns: minmax(0,1fr); }
   .form-grid .full { grid-column: auto; }
   .settings-layout { gap: 16px; }
@@ -856,7 +856,7 @@ dialog[data-variant='organization'] .dialog-actions .button.primary:hover { back
 
 
 /* ===== University reports (/dashboard/reports) ===== */
-body[data-page='reports'] .page-heading { display: none; }
+body[data-page='reports'] .page-heading, body[data-page='ministry_reports'] .page-heading { display: none; }
 .rp-stage { --rp-years: #1556a6; --rp-universities: #0e7a5f; --rp-reports: #6d3ec2; --rp-completion: #b25e09; display: grid; gap: 20px; }
 :root[data-theme='dark'] .rp-stage { --rp-years: #8db8f7; --rp-universities: #57c9a0; --rp-reports: #b8a0f2; --rp-completion: #f0a04b; }
 
@@ -1758,7 +1758,7 @@ dialog[data-variant='organization'] .dialog-actions .button.primary:hover {
 }
 
 /* ===== University answers (/dashboard/reports/university-answers) ===== */
-body[data-page='university_answers'] .page-heading { display: none; }
+body[data-page='university_answers'] .page-heading, body[data-page='ministry_answers'] .page-heading { display: none; }
 .ua-stage { --ua-answers: #0e7a5f; --ua-questions: #1556a6; display: grid; gap: 18px; }
 :root[data-theme='dark'] .ua-stage { --ua-answers: #57c9a0; --ua-questions: #8db8f7; }
 
@@ -1895,7 +1895,7 @@ body[data-page='university_answers'] .page-heading { display: none; }
 }
 
 /* ===== Question answer rates (/dashboard/reports/question-answer-rates) ===== */
-body[data-page='question_answer_rates'] .page-heading { display: none; }
+body[data-page='question_answer_rates'] .page-heading, body[data-page='ministry_question_answer_rates'] .page-heading { display: none; }
 .qa-stage { --qa-accent: #4f46e5; --qa-yes: #0e7a5f; --qa-no: #b45309; display: grid; gap: 18px; }
 :root[data-theme='dark'] .qa-stage { --qa-accent: #a5b4fc; --qa-yes: #57c9a0; --qa-no: #f0b35f; }
 
@@ -2339,7 +2339,7 @@ body[data-page='overview'] {
 }
 .db-chart__plot {
   position: relative; height: 342px;
-  width: max(100%, calc(var(--bars) * 66px + 8px));
+  width: max(100%, calc(var(--bars) * 80px + 8px));
 }
 .db-chart__grid {
   position: absolute; inset: 30px 0 44px; display: flex; flex-direction: column;
@@ -2353,7 +2353,7 @@ body[data-page='overview'] {
 }
 .db-bar {
   position: relative; display: flex; flex: 1 1 0; flex-direction: column;
-  align-items: center; justify-content: flex-end; min-width: 58px;
+  align-items: center; justify-content: flex-end; min-width: 72px;
   padding: 0 3px; border: 0; border-radius: 8px; background: transparent;
   color: var(--ink); font: inherit; cursor: help;
 }
@@ -2378,8 +2378,9 @@ body[data-page='overview'] {
   white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .db-bar__label {
-  display: grid; place-items: center; width: 100%; height: 44px; padding-top: 7px;
-  color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: .02em;
+  display: grid; place-items: center; width: 100%; min-height: 44px; padding: 7px 2px 0;
+  color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: .01em;
+  line-height: 1.35; text-align: center; white-space: normal; overflow-wrap: anywhere;
 }
 .db-bar:hover .db-bar__fill,
 .db-bar:focus-visible .db-bar__fill { filter: saturate(1.08) brightness(1.04); }
@@ -2423,7 +2424,7 @@ body[data-page='overview'] {
 }
 .db-section-title p { margin-top: 4px; color: var(--muted); font-size: 11.5px; }
 .db-quick-grid {
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
   min-width: 0;
 }
 .db-quick-card {
@@ -2541,7 +2542,7 @@ body[data-page='overview'] {
 }
 @media (max-width: 1000px) {
   .db-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .db-quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
 }
 @media (max-width: 900px) {
   .db-chart-card__head { flex-direction: column; align-items: stretch; gap: 15px; }
@@ -2559,11 +2560,11 @@ body[data-page='overview'] {
   .db-chart-card__foot { padding-left: 17px; padding-right: 17px; }
   .db-chart { grid-template-columns: 37px minmax(0, 1fr); gap: 6px; }
   .db-chart__axis { font-size: 8.5px; }
-  .db-chart__plot { width: max(100%, calc(var(--bars) * 60px + 8px)); }
+  .db-chart__plot { width: max(100%, calc(var(--bars) * 72px + 8px)); }
   .db-chart-card__meta { gap: 5px 12px; }
   .db-chart-card__tools { flex-direction: column; }
   .db-rate-chip { justify-content: space-between; }
-  .db-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 }
 @media (max-width: 460px) {
   .db-dashboard { gap: 18px; }

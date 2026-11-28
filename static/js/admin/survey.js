@@ -17,7 +17,7 @@ async function request(path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (response.status === 401) {
-    location.replace("/survey/login");
+    location.replace("/portal");
     throw new Error("Sign in again.");
   }
   const data = await response.json();

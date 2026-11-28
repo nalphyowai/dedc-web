@@ -160,10 +160,23 @@
   height: 1.55rem;
   margin-top: .1rem;
   border-radius: 50%;
-  background: currentcolor;
+  background: #5b6b82;
   color: #fff;
   font-size: .8rem;
   font-weight: 800;
+  line-height: 1;
+}
+
+.uni-alert--success .uni-alert__icon {
+  background: #166345;
+}
+
+.uni-alert--warning .uni-alert__icon {
+  background: #74530d;
+}
+
+.uni-alert--error .uni-alert__icon {
+  background: #8d1d14;
 }
 
 /* Year chooser */

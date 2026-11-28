@@ -167,6 +167,11 @@ def delete_year(db: Session, yID: int) -> bool:
     if not exists_year:
         return False
 
+    if year_has_answers(db, yID):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
+
     # Collect questions (and their titles) belonging to this year.
     uni_qrows = conn.execute(
         select(uni_schema.uniquestion.c.uQId, uni_schema.uniquestion.c.qTID).where(
@@ -426,6 +431,11 @@ def create_uni_question(db: Session, data: UniQuestionInput) -> Any:
     if not year:
         raise ValueError(f"Year {data.yID} not found")
 
+    if year_has_answers(db, data.yID, "university"):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
+
     # Verify question title exists if provided
     if data.qTID:
         title = conn.execute(select(uni_schema.questiontitle).where(uni_schema.questiontitle.c.qTID == data.qTID)).first()
@@ -452,9 +462,20 @@ def get_uni_question(db: Session, uQId: int) -> Any:
 def update_uni_question(db: Session, uQId: int, data: UniQuestionInput) -> Any:
     """Update a university question in `uniquestion` table."""
     conn = _get_native_connection(db)
+    existing = conn.execute(
+        select(uni_schema.uniquestion).where(uni_schema.uniquestion.c.uQId == uQId)
+    ).first()
+    if not existing:
+        return None
+
     year = conn.execute(select(uni_schema.year).where(uni_schema.year.c.yID == data.yID)).first()
     if not year:
         raise ValueError(f"Year {data.yID} not found")
+
+    if year_has_answers(db, existing.yID, "university") or year_has_answers(db, data.yID, "university"):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
 
     if data.qTID:
         title = conn.execute(select(uni_schema.questiontitle).where(uni_schema.questiontitle.c.qTID == data.qTID)).first()
@@ -476,6 +497,16 @@ def delete_uni_question(db: Session, uQId: int) -> bool:
     foreign-key constraint is satisfied.
     """
     conn = _get_native_connection(db)
+    existing = conn.execute(
+        select(uni_schema.uniquestion.c.yID).where(uni_schema.uniquestion.c.uQId == uQId)
+    ).first()
+    if not existing:
+        return False
+
+    if year_has_answers(db, existing.yID, "university"):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
 
     # Remove survey responses referencing this question first.
     conn.execute(
@@ -583,6 +614,11 @@ def create_ministry_question(db: Session, data: MinistryQuestionInput) -> Any:
     if not year:
         raise ValueError(f"Year {data.yID} not found")
 
+    if year_has_answers(db, data.yID, "ministry"):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
+
     if data.qTID:
         title = conn.execute(select(uni_schema.questiontitle).where(uni_schema.questiontitle.c.qTID == data.qTID)).first()
         if not title:
@@ -608,9 +644,20 @@ def get_ministry_question(db: Session, mQId: int) -> Any:
 def update_ministry_question(db: Session, mQId: int, data: MinistryQuestionInput) -> Any:
     """Update a ministry question in `ministryquestion` table."""
     conn = _get_native_connection(db)
+    existing = conn.execute(
+        select(min_schema.ministryquestion).where(min_schema.ministryquestion.c.mQId == mQId)
+    ).first()
+    if not existing:
+        return None
+
     year = conn.execute(select(uni_schema.year).where(uni_schema.year.c.yID == data.yID)).first()
     if not year:
         raise ValueError(f"Year {data.yID} not found")
+
+    if year_has_answers(db, existing.yID, "ministry") or year_has_answers(db, data.yID, "ministry"):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
 
     if data.qTID:
         title = conn.execute(select(uni_schema.questiontitle).where(uni_schema.questiontitle.c.qTID == data.qTID)).first()
@@ -632,6 +679,16 @@ def delete_ministry_question(db: Session, mQId: int) -> bool:
     foreign-key constraint is satisfied.
     """
     conn = _get_native_connection(db)
+    existing = conn.execute(
+        select(min_schema.ministryquestion.c.yID).where(min_schema.ministryquestion.c.mQId == mQId)
+    ).first()
+    if not existing:
+        return False
+
+    if year_has_answers(db, existing.yID, "ministry"):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
 
     # Remove survey responses referencing this question first.
     conn.execute(
@@ -990,6 +1047,7 @@ def get_virtual_survey_forms(db: Session, params: SurveyListParams) -> tuple[lis
                 month_from=month_from,
                 month_to=month_to,
                 question_title_count=qt_count or 0,
+                has_answers=year_has_answers(db, y.yID, "university"),
             ))
 
     # Get years with ministry questions
@@ -1041,6 +1099,7 @@ def get_virtual_survey_forms(db: Session, params: SurveyListParams) -> tuple[lis
                 month_from=month_from,
                 month_to=month_to,
                 question_title_count=qt_count or 0,
+                has_answers=year_has_answers(db, y.yID, "ministry"),
             ))
 
     # Filter by search
@@ -1105,6 +1164,51 @@ def _count_references_outside(conn, org_type: OrgType, year_id: int, qTID: int) 
     return same_table + other_table
 
 
+def year_has_answers(db: Session, year_id: int, org_type: OrgType | None = None) -> bool:
+    """Return True when submitted survey answers exist for the year.
+
+    If org_type is provided, only that audience's answers are checked.
+    Otherwise any university or ministry answer for the year blocks changes.
+    """
+    conn = _get_native_connection(db)
+
+    def _has_uni() -> bool:
+        return bool(
+            conn.execute(
+                select(uni_schema.unisurvey.c.uniSurveyId)
+                .select_from(
+                    uni_schema.unisurvey.join(
+                        uni_schema.uniquestion,
+                        uni_schema.unisurvey.c.uQId == uni_schema.uniquestion.c.uQId,
+                    )
+                )
+                .where(uni_schema.uniquestion.c.yID == year_id)
+                .limit(1)
+            ).first()
+        )
+
+    def _has_min() -> bool:
+        return bool(
+            conn.execute(
+                select(min_schema.ministrysurvey.c.mSurveyId)
+                .select_from(
+                    min_schema.ministrysurvey.join(
+                        min_schema.ministryquestion,
+                        min_schema.ministrysurvey.c.mQId == min_schema.ministryquestion.c.mQId,
+                    )
+                )
+                .where(min_schema.ministryquestion.c.yID == year_id)
+                .limit(1)
+            ).first()
+        )
+
+    if org_type == "university":
+        return _has_uni()
+    if org_type == "ministry":
+        return _has_min()
+    return _has_uni() or _has_min()
+
+
 def get_year_question_groups(db: Session, org_type: OrgType, year_id: int) -> YearQuestionGroupsOutput | None:
     """Load a year's question titles with the questions under each, for the edit modal.
 
@@ -1143,7 +1247,12 @@ def get_year_question_groups(db: Session, org_type: OrgType, year_id: int) -> Ye
             index[title_id] = group
             groups.append(group)
         group.questions.append(QuestionGroupQuestionOutput(id=question_id, detail=question_detail))
-    return YearQuestionGroupsOutput(year_id=year_id, org_type=org_type, groups=groups)
+    return YearQuestionGroupsOutput(
+        year_id=year_id,
+        org_type=org_type,
+        groups=groups,
+        has_answers=year_has_answers(db, year_id, org_type),
+    )
 
 
 def create_year_question_group(
@@ -1159,6 +1268,11 @@ def create_year_question_group(
     ).first()
     if not year:
         return None
+
+    if year_has_answers(db, year_id, org_type):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
 
     title_result = conn.execute(
         uni_schema.questiontitle.insert().values(
@@ -1222,6 +1336,11 @@ def update_year_question_group(
     existing_ids = {row[0] for row in existing_rows}
     if not existing_ids:
         return None
+
+    if year_has_answers(db, year_id, org_type):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
 
     requested_ids = {item.id for item in data.questions if item.id is not None}
     unknown_ids = requested_ids - existing_ids
@@ -1321,6 +1440,11 @@ def delete_year_question_group(db: Session, org_type: OrgType, year_id: int, qTI
     ]
     if not question_ids:
         return False
+
+    if year_has_answers(db, year_id, org_type):
+        raise ValueError(
+            "ဤစစ်တမ်းကာလအတွက် အဖြေများ ရှိနေသောကြောင့် မေးခွန်းများကို ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း မပြုလုပ်နိုင်ပါ။"
+        )
 
     if org_type == "university":
         conn.execute(
